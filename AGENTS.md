@@ -8,7 +8,8 @@ view and save the drawing.
 1. **Read [docs/index.md](docs/index.md) ("Start here") first**, then the pages its "Before you
    change X" table names. The wiki holds the conventions, the decisions and why, and the known gaps.
 2. Follow the canonical skill: [.claude/skills/cem-civil3dmcp-dev/SKILL.md](.claude/skills/cem-civil3dmcp-dev/SKILL.md)
-   (hard rules, verify commands).
+   (hard rules, verify commands). Any C# follows the C# procedure: load
+   [cem-csharp-mirror](../../CEM_CSharpExtended/.claude/skills/cem-csharp-mirror/SKILL.md) first (root 0041).
 3. Cross-repo invariants: [../../CROSS_REPO.md](../../CROSS_REPO.md).
 4. Search the wiki with the qmd CLI when the index is not enough:
    `qmd query -c cem_civil3dmcp "..."`, or `qmd query "..."` across all wikis. Read a hit with

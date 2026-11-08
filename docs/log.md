@@ -1,7 +1,7 @@
 ---
 title: "Wiki log"
 type: log
-updated: 2026-11-05
+updated: 2026-11-08
 sources: []
 related:
   - index.md
@@ -67,3 +67,11 @@ CEM_CSharpExtended's core now mirrors the BCL's namespaces (root 0041), so `CemT
 source page [CEM_CSharpExtended#1](sources/issues/CEMENGAL-CEM_CSharpExtended-1.md). Committed at the user's request
 before the independent reviews and the final live check finished; those open items and the full plugin build, which
 needs the Civil 3D 2027 references, are in [known gaps](concepts/known-gaps.md).
+
+## [2026-11-08] ingest | CEMENGAL/CEM_CSharpExtended#1 the C# procedure in the skill and the wiki
+
+Docs only. Any C# here now follows CEM_CSharpExtended's
+[C# procedure](../../../CEM_CSharpExtended/docs/workflows/csharp-procedure.md) (load `cem-csharp-mirror` first; root
+0041): a hard rule in the `cem-civil3dmcp-dev` skill, one line in `CLAUDE.md` and `AGENTS.md`, hard rule 8 and a
+C# row in the [index](index.md), a pointer in the [plugin](modules/plugin.md) page, and a section in
+[CEM_CSharpExtended#1](sources/issues/CEMENGAL-CEM_CSharpExtended-1.md).

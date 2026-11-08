@@ -8,7 +8,8 @@ capture it and save it. The plugin deploys as the per-user bundle `%APPDATA%\Aut
 **Read [docs/index.md](docs/index.md) ("Start here") before planning or editing**, then the pages it names. The wiki
 holds the conventions, the decisions and their reasons, and the known gaps. The code and the wiki win over the README.
 
-Load the `cem-civil3dmcp-dev` skill (`.claude/skills/cem-civil3dmcp-dev/SKILL.md`) before writing code.
+Load the `cem-civil3dmcp-dev` skill (`.claude/skills/cem-civil3dmcp-dev/SKILL.md`) before writing code. Any C# follows the C# procedure: load
+`../../CEM_CSharpExtended/.claude/skills/cem-csharp-mirror/SKILL.md` first (root decision 0041).
 Cross-repo rules: [../../CROSS_REPO.md](../../CROSS_REPO.md).
 
 Every commit carries its wiki update ([docs/workflows/finish-a-change.md](docs/workflows/finish-a-change.md)).

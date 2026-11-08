@@ -16,6 +16,13 @@ Search with qmd when the index is not enough (`qmd query -c cem_civil3dmcp "..."
 
 ## Hard rules
 
+- **Any C# you write or touch here (the plugin, its tests, the `skills/` templates) follows the C# procedure: load
+  [cem-csharp-mirror](../../../../../CEM_CSharpExtended/.claude/skills/cem-csharp-mirror/SKILL.md) before writing C#.**
+  New code goes on the mirror structure (root [0041](../../../../../docs/decisions/0041-csharp-libraries-mirror-the-native-one.md));
+  old CEM_CSharpExtended names in a file you touch are migrated in the same change from its
+  [migration map](../../../../../CEM_CSharpExtended/docs/modules/migration.md); a reusable, host-agnostic helper goes
+  to CEM_CSharpExtended, never stays in the plugin (there is no Civil 3D `*_Extended` library; the plugin keeps only
+  MCP policy) ([csharp-procedure](../../../../../CEM_CSharpExtended/docs/workflows/csharp-procedure.md)).
 - It is a fork: keep upstream's layout (`plugin/`, `src/`, `skills/`) and record every divergence in
   [upstream and fork](../../../docs/concepts/upstream-and-fork.md); pull upstream by merge.
 - **Port 8766** is the default in the plugin (`PortSetting.Default`), the server (`src/utils/config.ts`) and

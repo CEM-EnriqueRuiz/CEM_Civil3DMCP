@@ -1,7 +1,7 @@
 ---
 title: "CEM_Civil3DMCP wiki — index"
 type: index
-updated: 2026-11-05
+updated: 2026-11-08
 sources: [README.md, CLAUDE.md, .claude/skills/cem-civil3dmcp-dev/SKILL.md]
 related: [overview.md, log.md]
 tags: [index]
@@ -31,6 +31,9 @@ drawing, serve the `skills/` templates, capture the view and save the drawing. U
    lock and creates nothing → [0001](decisions/0001-code-execution-architecture.md), [threading and undo](concepts/threading-and-undo.md)
 6. Loopback only; `ScriptSandbox` is a text filter, not a sandbox → [known gaps](concepts/known-gaps.md)
 7. Test code never ships; a rebuilt plugin needs a Civil 3D restart, asked for first → [0006](decisions/0006-tests-node-and-xunit.md), [0004](decisions/0004-per-user-bundle-deploy.md)
+8. Any C# follows the C# procedure (load `cem-csharp-mirror` first): new code on the mirror structure, old library
+   names migrated in a touched file, reusable helpers moved to CEM_CSharpExtended → root
+   [0041](../../../docs/decisions/0041-csharp-libraries-mirror-the-native-one.md), [C# procedure](../../../CEM_CSharpExtended/docs/workflows/csharp-procedure.md)
 
 **3. Before you change X, read Y.**
 
@@ -43,6 +46,7 @@ drawing, serve the `skills/` templates, capture the view and save the drawing. U
 | Saving the drawing | [0005](decisions/0005-save-only-where-the-user-asked.md) |
 | A skill template | [add a skill](workflows/add-a-skill.md), [skills library](modules/skills-library.md) |
 | csproj, the bundle, setup, a new Civil 3D year | [build and deploy](workflows/build-and-deploy.md), [0004](decisions/0004-per-user-bundle-deploy.md) |
+| Any C# (the plugin, its tests, the `skills/` templates) | CEM_CSharpExtended's [C# procedure](../../../CEM_CSharpExtended/docs/workflows/csharp-procedure.md) and its `cem-csharp-mirror` skill, root [0041](../../../docs/decisions/0041-csharp-libraries-mirror-the-native-one.md), [plugin](modules/plugin.md) |
 | Tests | [test](workflows/test.md), [0006](decisions/0006-tests-node-and-xunit.md) |
 | Pulling from upstream | [upstream and fork](concepts/upstream-and-fork.md) |
 | Anything | [known gaps](concepts/known-gaps.md): no authentication, scripts may write anywhere, the unsigned DLL, untested live paths |

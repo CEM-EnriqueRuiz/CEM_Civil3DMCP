@@ -39,6 +39,20 @@ The plugin used nothing else from the moved namespaces (`DependencyResolver`, `C
 | Compile migration only: the namespace in the one `using` and the docs | The architect's contract A16: the MCP repos follow the moved names, and nothing else changes in this feature | Refactoring this repo's own helpers onto the new library types at the same time |
 | Clean cutover, no old name kept | Root 0015 and root 0019 §3 (contract A4): every consumer migrates in the same feature | `[Obsolete]` forwarders in `CEM_CSharpExtended.Hosting` |
 
+## The C# procedure (docs only)
+
+The user asked for the new way to proceed to be written into every repo's wiki and skills, so that any agent writing
+C# here uses the mirror structure for new code and migrates old names in what it touches. The canonical copy is
+CEM_CSharpExtended's [C# procedure](../../../../../CEM_CSharpExtended/docs/workflows/csharp-procedure.md) and its
+`cem-csharp-mirror` skill; this repo points to it (one copy, CROSS_REPO): a hard rule in the `cem-civil3dmcp-dev`
+skill, one line in `CLAUDE.md` and `AGENTS.md`, hard rule 8 and a "Before you change X" row in the
+[index](../../index.md), and a pointer in the [plugin](../../modules/plugin.md) page. No code, script or test changed.
+
+| Decision | Reason | Rejected |
+|---|---|---|
+| Point to the canonical skill and page | One copy of each rule (CROSS_REPO) | Copying the procedure into this wiki |
+| Reusable helpers go to CEM_CSharpExtended | Civil 3D has no `*_Extended` library; the plugin holds MCP policy only (root 0041 §4) | Creating a Civil 3D `*_Extended` now, with nothing to put in it |
+
 ## Verification
 
 Pass 1 ran the repo's suites. The full plugin build (`dotnet build plugin\Civil3dMcpPlugin`) needs the Civil 3D 2027

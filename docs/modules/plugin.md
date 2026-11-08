@@ -1,7 +1,7 @@
 ---
 title: "Civil3dMcpPlugin — the .NET 10 plugin inside acad.exe"
 type: module
-updated: 2026-10-24
+updated: 2026-11-08
 sources: [plugin/Civil3dMcpPlugin/Civil3dMcpPlugin.csproj, plugin/Civil3dMcpPlugin/PluginEntry.cs, plugin/Civil3dMcpPlugin/PluginRuntime.cs, plugin/Civil3dMcpPlugin/CommandDispatcher.cs, plugin/Civil3dMcpPlugin/CivilExecution.cs, plugin/Civil3dMcpPlugin/RoslynExecutor.cs, plugin/Civil3dMcpPlugin/ViewCapture.cs, plugin/Civil3dMcpPlugin/DrawingFile.cs, plugin/Civil3dMcpPlugin/PortSetting.cs, plugin/Civil3dMcpPlugin/SavePath.cs]
 related: [../decisions/0001-code-execution-architecture.md, ../decisions/0002-own-port-8766.md, ../decisions/0003-no-acc-writes-temp-folder.md, ../decisions/0005-save-only-where-the-user-asked.md, ../concepts/threading-and-undo.md, mcp-server.md]
 tags: [plugin, csharp, civil3d, roslyn]
@@ -12,7 +12,10 @@ tags: [plugin, csharp, civil3d, roslyn]
 `plugin/Civil3dMcpPlugin`, SDK-style, `net10.0-windows` (Civil 3D 2027 runs on .NET 10; 2025/2026 used .NET 8),
 version `PluginRuntime.Version` = 1.2.0. References: the five Civil 3D DLLs from `C_References/` (copied by setup,
 `Private=False`), `Microsoft.CodeAnalysis.CSharp.Scripting` 4.12.0, and the sibling CEM_CSharpExtended
-(`ProjectReference ..\..\..\..\CEM_CSharpExtended\CEM_CSharpExtended\CEM_CSharpExtended.csproj`).
+(`ProjectReference ..\..\..\..\CEM_CSharpExtended\CEM_CSharpExtended\CEM_CSharpExtended.csproj`). C# here follows CEM_CSharpExtended's
+[C# procedure](../../../../CEM_CSharpExtended/docs/workflows/csharp-procedure.md) (root
+[0041](../../../../docs/decisions/0041-csharp-libraries-mirror-the-native-one.md)): new code on the mirror structure,
+old library names migrated in any file touched, reusable helpers moved down to the library.
 
 | File | Role |
 |---|---|
