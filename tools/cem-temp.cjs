@@ -4,7 +4,7 @@
 // <name>-yyyyMMdd.log in that folder, an artefact goes to a <Kind>\ subfolder. Nothing is written under ACC or
 // next to the script that writes it. The folder prunes itself the first time a process writes to it: files
 // older than 7 days, then the oldest until it holds at most 50 MB; a locked file is skipped; pruning never throws.
-// The plugin's C# side follows the same contract through CEM_CSharpExtended's Hosting helper.
+// The plugin's C# side follows the same contract through CEM_CSharpExtended's IO.CemTempFolder.
 //
 // CLI, for PowerShell and batch scripts (prints the path, after the prune):
 //   node tools/cem-temp.cjs log <name> [.log|.jsonl]

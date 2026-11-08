@@ -1,9 +1,9 @@
 ---
 title: "Known gaps: what is missing, unverified or risky"
 type: concept
-updated: 2026-11-05
-sources: [plugin/Civil3dMcpPlugin/ScriptSandbox.cs, plugin/Civil3dMcpPlugin/RpcTcpServer.cs, plugin/Civil3dMcpPlugin/CommandDispatcher.cs, src/utils/ConnectionManager.ts, plugin/Civil3dMcpPlugin/PluginRuntime.cs, plugin/Civil3dMcpPlugin/Civil3dMcpPlugin.csproj, src/utils/SocketClient.ts, setup_claude.ps1, package.json]
-related: [file-writes.md, threading-and-undo.md, ../decisions/0001-code-execution-architecture.md, ../workflows/live-mcp-test.md]
+updated: 2026-11-08
+sources: [plugin/Civil3dMcpPlugin/ScriptSandbox.cs, plugin/Civil3dMcpPlugin/RpcTcpServer.cs, plugin/Civil3dMcpPlugin/Civil3dMcpPlugin.csproj, src/utils/SocketClient.ts, setup_claude.ps1, package.json, tests/kill_stale_acad.bat, test_plugin.js, plugin/Civil3dMcpPlugin/CommandDispatcher.cs, src/utils/ConnectionManager.ts, plugin/Civil3dMcpPlugin/PluginRuntime.cs]
+related: [../sources/issues/CEMENGAL-CEM_CSharpExtended-1.md, file-writes.md, threading-and-undo.md, ../decisions/0001-code-execution-architecture.md, ../workflows/live-mcp-test.md]
 tags: [gaps, security, risk]
 ---
 
@@ -18,6 +18,9 @@ tags: [gaps, security, risk]
   write where the user named ([file writes](file-writes.md)).
 
 **Build and deploy**
+- [CEM_CSharpExtended#1](../sources/issues/CEMENGAL-CEM_CSharpExtended-1.md) (the compile migration to
+  `CEM_CSharpExtended.IO`) was committed before its independent QA and security reviews, the final live check and the
+  acceptance run finished; the full plugin build needs the Civil 3D 2027 reference assemblies and was not run for it.
 - The unsigned DLL triggers Civil 3D's security prompt on every new build until the user picks "Cargar siempre".
 - The publish folder carries CEM_CSharpExtended's own dependencies (`SocketIO*.dll`, `Clipper2Lib.dll`), unused by
   the plugin, into the bundle.

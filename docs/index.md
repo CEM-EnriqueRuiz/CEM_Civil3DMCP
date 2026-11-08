@@ -103,3 +103,5 @@ anything that runs in Civil 3D.
   2026-11-05 maintenance review with its unapplied proposals P1–P9 (no issue).
 - [CEM_API#82](sources/issues/CEM-EnriqueRuiz-CEM_API-82.md): nothing written into ACC; port 8766, the temp folder,
   the save-path check, the tests, the onboarding and the live run, with every decision and its reasons.
+- [CEM_CSharpExtended#1](sources/issues/CEMENGAL-CEM_CSharpExtended-1.md): the compile migration to
+  `CEM_CSharpExtended.IO.CemTempFolder` (root 0041), and the open items at push time.

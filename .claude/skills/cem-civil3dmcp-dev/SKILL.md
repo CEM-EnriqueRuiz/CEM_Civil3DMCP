@@ -23,7 +23,7 @@ Search with qmd when the index is not enough (`qmd query -c cem_civil3dmcp "..."
   Never 8080: that is the Revit MCP's port ([0002](../../../docs/decisions/0002-own-port-8766.md)). `npm test` pins it.
 - **Nothing writes under ACC (`ACCDocs`) or next to its own DLL or script.** Logs and temporary artefacts go to
   `%TEMP%\Cemengal\Civil3DMCP\` (`<name>-yyyyMMdd.log`, `<Kind>\`), pruned on the first write of each process: C# through
-  CEM_CSharpExtended `Hosting`, Node and the setup through `tools/cem-temp.cjs`. Settings stay in `%APPDATA%`
+  CEM_CSharpExtended `IO.CemTempFolder`, Node and the setup through `tools/cem-temp.cjs`. Settings stay in `%APPDATA%`
   ([0003](../../../docs/decisions/0003-no-acc-writes-temp-folder.md), root
   [0031](../../../../../docs/decisions/0031-nothing-writes-under-acc-logs-in-local-temp.md)). The guard test fails on a
   new raw write.

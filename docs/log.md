@@ -57,3 +57,13 @@ security reviews. Applied:
 [Known gaps](concepts/known-gaps.md) gains the risks found by reading the code, including the NETLOAD hint and
 "pending: 0". The changes, the decisions, the verification (node 32/32, xunit 24/24) and the proposals P1–P9, which
 were not applied, are in [sources/commits/2026-11](sources/commits/2026-11.md).
+
+## [2026-11-08] ingest | CEMENGAL/CEM_CSharpExtended#1 compile migration to CEM_CSharpExtended.IO
+
+CEM_CSharpExtended's core now mirrors the BCL's namespaces (root 0041), so `CemTempFolder` moves from `.Hosting` to
+`.IO`. Here that is the compile migration only (the contract's A16, clean cutover with no forwarders):
+`ViewCapture.cs` uses `CEM_CSharpExtended.IO`, and `tools/cem-temp.cjs`, the [overview](overview.md),
+[0003](decisions/0003-no-acc-writes-temp-folder.md) and the `cem-civil3dmcp-dev` skill name `IO.CemTempFolder`. New
+source page [CEM_CSharpExtended#1](sources/issues/CEMENGAL-CEM_CSharpExtended-1.md). Committed at the user's request
+before the independent reviews and the final live check finished; those open items and the full plugin build, which
+needs the Civil 3D 2027 references, are in [known gaps](concepts/known-gaps.md).

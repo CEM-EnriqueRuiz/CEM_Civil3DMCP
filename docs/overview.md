@@ -32,5 +32,5 @@ the work to Civil 3D's main thread, runs the script in a transaction (aborted fo
 
 **In the product family.** One of the Cemengal MCPs, beside CEM_RevitMCP (Revit, port 8080), CEM_NavisworksMCP
 (Navisworks, 8765) and CEM_AutocadMCP (AutoCAD through COM): [ports](concepts/ports.md). It shares the C# library
-CEM_CSharpExtended (`Hosting.CemTempFolder`) and the workspace rule that nothing writes under ACC
+CEM_CSharpExtended (`IO.CemTempFolder`) and the workspace rule that nothing writes under ACC
 ([0003](decisions/0003-no-acc-writes-temp-folder.md)). The root wiki: [overview](../../../docs/overview.md).

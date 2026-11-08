@@ -2,9 +2,9 @@
 title: "0003 — Nothing writes under ACC or next to its DLL or script; logs and artefacts go to %TEMP%\\Cemengal\\Civil3DMCP"
 type: decision
 status: current
-updated: 2026-11-05
-sources: [https://github.com/CEM-EnriqueRuiz/CEM_API/issues/82, plugin/Civil3dMcpPlugin/ViewCapture.cs, plugin/Civil3dMcpPlugin/Civil3dMcpPlugin.csproj, tools/cem-temp.cjs, tests/unit/no-acc-writes.test.mjs, tests/unit/cem-temp.test.mjs, setup_claude.ps1, tests/runner.cjs, tests/skills_test.cjs, test_plugin.cjs, ../../CEM_CSharpExtended/CEM_CSharpExtended/Hosting/CemTempFolder.cs]
-related: [../sources/issues/CEM-EnriqueRuiz-CEM_API-82.md, ../concepts/file-writes.md, ../modules/plugin.md, ../modules/harness-and-setup.md, ../../../../docs/decisions/0031-nothing-writes-under-acc-logs-in-local-temp.md, ../../../../CEM_CSharpExtended/docs/decisions/0032-temp-folder-for-logs-and-artefacts.md]
+updated: 2026-11-08
+sources: [https://github.com/CEM-EnriqueRuiz/CEM_API/issues/82, plugin/Civil3dMcpPlugin/ViewCapture.cs, plugin/Civil3dMcpPlugin/Civil3dMcpPlugin.csproj, tools/cem-temp.cjs, tests/unit/no-acc-writes.test.mjs, tests/unit/cem-temp.test.mjs, setup_claude.ps1, tests/runner.cjs, tests/skills_test.cjs, test_plugin.cjs, ../../CEM_CSharpExtended/CEM_CSharpExtended/IO/CemTempFolder.cs, ../../CEM_CSharpExtended/CEM_CSharpExtended/Hosting/CemTempFolder.cs]
+related: [../sources/issues/CEM-EnriqueRuiz-CEM_API-82.md, ../sources/issues/CEMENGAL-CEM_CSharpExtended-1.md, ../concepts/file-writes.md, ../modules/plugin.md, ../modules/harness-and-setup.md, ../../../../docs/decisions/0031-nothing-writes-under-acc-logs-in-local-temp.md, ../../../../CEM_CSharpExtended/docs/decisions/0032-temp-folder-for-logs-and-artefacts.md]
 tags: [acc, logs, temp, cem_csharpextended, guard]
 ---
 
@@ -26,7 +26,7 @@ have no exception to the rule. Only some add-ins keep team files on ACC by desig
    folder; an artefact goes to a kind subfolder (`Screenshots`, `TestResults`, `TestData`, `Queue`, `Recovery`).
    The folder is pruned on the first write of each process: older than 7 days, then the oldest until it holds at
    most 50 MB; locked files are skipped; pruning never throws.
-3. **C#** uses CEM_CSharpExtended's `Hosting.CemTempFolder` (sibling `ProjectReference`): the screenshot is
+3. **C#** uses CEM_CSharpExtended's `IO.CemTempFolder` (sibling `ProjectReference`): the screenshot is
    `CemTempFolder.NewArtifactFile("Civil3DMCP", "Screenshots", "capture", ".png")`, under the user's own temp
    (`CemTempFolder.UserTempPath`), never a host's per-process one. acad.exe's process temp proved to be the user's on
    2026-10-24. The bundle ships
