@@ -1,7 +1,7 @@
 ---
 title: "Every file this repo writes: where, what kind, and why it is allowed"
 type: concept
-updated: 2026-11-05
+updated: 2026-11-28
 sources: [https://github.com/CEM-EnriqueRuiz/CEM_API/issues/82, plugin/Civil3dMcpPlugin/ViewCapture.cs, plugin/Civil3dMcpPlugin/DrawingFile.cs, setup_claude.ps1, tests/runner.cjs, tests/skills_test.cjs, test_plugin.cjs, tests/run_all.ps1, tests/list_acad.bat, tools/cem-temp.cjs, tests/unit/no-acc-writes.test.mjs]
 related: [../sources/issues/CEM-EnriqueRuiz-CEM_API-82.md, ../decisions/0003-no-acc-writes-temp-folder.md, ../decisions/0005-save-only-where-the-user-asked.md, ../decisions/0004-per-user-bundle-deploy.md, known-gaps.md]
 tags: [acc, logs, temp, audit, guard]
@@ -26,7 +26,7 @@ added to its allow-list with a reason, and then here.
 | `setup_claude.ps1` | its transcript | log | `setup_log.txt` next to the script | `T\setup-yyyyMMdd.log` (via `tools/cem-temp.cjs log setup`) |
 | `setup_claude.ps1` | `C_References\*.dll` | build input in the checkout | — | unchanged (ignored, never shipped) |
 | `setup_claude.ps1` | the bundle (`Contents\`, `PackageContents.xml`) | deploy | `%APPDATA%\Autodesk\ApplicationPlugins\CEM_Civil3DMCP.bundle` | unchanged; now also checks `CEM_CSharpExtended.dll` is there |
-| `setup_claude.ps1` | Claude config `civil3d` entry and its `.bak-civil3d` | settings (the user ran setup to change them) | always with `env.CIVIL3D_PORT` | `env` only for a non-default port |
+| `setup_claude.ps1` | Claude config `cem-civil3dmcp-local` entry and its `.bak-cem-civil3dmcp-local` | settings (the user ran setup to change them) | always with `env.CIVIL3D_PORT` | `env` only for a non-default port |
 | `setup_claude.ps1` | user environment `CIVIL3D_PORT` | settings | always persisted (8080, or 18080) | only for `-Port` other than 8766; a stale value is removed |
 | `tests/runner.cjs` | job results, images, `_alive.json`; the job queue | temp artefacts | `tests/results/`, `tests/queue/` next to the script | `T\TestResults`, `T\Queue` |
 | `tests/skills_test.cjs` | report, screenshots | temp artefacts | `tests/results/` | `T\TestResults` |

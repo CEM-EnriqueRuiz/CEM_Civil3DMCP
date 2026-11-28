@@ -1,7 +1,7 @@
 ---
 title: "CEM_Civil3DMCP — overview"
 type: overview
-updated: 2026-10-24
+updated: 2026-11-28
 sources: [README.md, plugin/Civil3dMcpPlugin/, src/, skills/, setup_claude.ps1]
 related: [index.md, concepts/upstream-and-fork.md, modules/plugin.md, modules/mcp-server.md, ../../../docs/overview.md]
 tags: [overview, mcp, civil3d]
@@ -14,7 +14,7 @@ Civil 3D and Map 3D .NET API, read the drawing, look at it, and save it when the
 `barbosaihan/civil3d-mcp` ([upstream and fork](concepts/upstream-and-fork.md)).
 
 ```
-Claude / any MCP client ──stdio──► node build/index.js (civil3d-mcp) ──TCP JSON-RPC 127.0.0.1:8766──► Civil3dMcpPlugin.dll
+Claude / any MCP client ──stdio──► node build/index.js (cem-civil3dmcp) ──TCP JSON-RPC 127.0.0.1:8766──► Civil3dMcpPlugin.dll
                                    5 tools, skills/ templates                                          inside acad.exe (Roslyn, main thread)
 ```
 

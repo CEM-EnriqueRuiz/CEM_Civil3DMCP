@@ -1,7 +1,7 @@
 # CEM_Civil3DMCP: agent instructions
 
 A fork of `barbosaihan/civil3d-mcp`: a .NET 10 plugin inside Civil 3D 2027 (`plugin/Civil3dMcpPlugin`, TCP JSON-RPC on
-`127.0.0.1:8766`, deployed as `CEM_Civil3DMCP.bundle`) and a Node MCP server (`src/`, `build/index.js`, `civil3d-mcp`)
+`127.0.0.1:8766`, deployed as `CEM_Civil3DMCP.bundle`) and a Node MCP server (`src/`, `build/index.js`, server `cem-civil3dmcp`, entry `cem-civil3dmcp-local`)
 whose tools run C# in the drawing (`civil3d_query`, `civil3d_execute`), list the C# templates in `skills/`, capture the
 view and save the drawing.
 

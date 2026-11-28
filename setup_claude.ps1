@@ -136,14 +136,15 @@ Get-ChildItem "$env:LOCALAPPDATA\Packages" -Directory -Filter "Claude*" -ErrorAc
 $existing = @($configs | Where-Object { Test-Path $_ })
 if ($existing.Count -eq 0) { throw "No claude_desktop_config.json found" }
 foreach ($cfg in $existing) {
-  Copy-Item $cfg "$cfg.bak-civil3d" -Force
+  Copy-Item $cfg "$cfg.bak-cem-civil3dmcp-local" -Force
   $json = Get-Content $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
   if (-not $json.mcpServers) { $json | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) }
   $entry = [pscustomobject]@{ command = $node; args = @($indexJs) }
   if ($Port -ne $DefaultPort) { $entry | Add-Member -NotePropertyName env -NotePropertyValue ([pscustomobject]@{ CIVIL3D_PORT = "$Port" }) }
-  $json.mcpServers | Add-Member -NotePropertyName "civil3d" -NotePropertyValue $entry -Force
+  $json.mcpServers.PSObject.Properties.Remove("civil3d")   # the entry's name before root decision 0050 point 8
+  $json.mcpServers | Add-Member -NotePropertyName "cem-civil3dmcp-local" -NotePropertyValue $entry -Force
   [IO.File]::WriteAllText($cfg, ($json | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding($false)))
-  Write-Host "Registered civil3d in $cfg"
+  Write-Host "Registered cem-civil3dmcp-local in $cfg"
   Write-Host ("Servers now in config: " + (($json.mcpServers.PSObject.Properties | ForEach-Object Name) -join ", "))
 }
 

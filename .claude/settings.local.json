@@ -1,6 +1,6 @@
 {
   "enabledMcpjsonServers": [
     "qmd",
-    "civil3d"
+    "cem-civil3dmcp-local"
   ]
 }

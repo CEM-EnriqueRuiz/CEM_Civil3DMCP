@@ -75,3 +75,12 @@ Docs only. Any C# here now follows CEM_CSharpExtended's
 0041): a hard rule in the `cem-civil3dmcp-dev` skill, one line in `CLAUDE.md` and `AGENTS.md`, hard rule 8 and a
 C# row in the [index](index.md), a pointer in the [plugin](modules/plugin.md) page, and a section in
 [CEM_CSharpExtended#1](sources/issues/CEMENGAL-CEM_CSharpExtended-1.md).
+
+## [2026-11-28] ingest | CEMENGAL/CEM_Workspace#12 the MCP entry follows the repo's name
+
+Root 0050 point 8: the MCP entry `civil3d` becomes `cem-civil3dmcp-local` in `.mcp.json`, `.claude/settings.local.json`
+and `setup_claude.ps1` (which now removes a stale `civil3d` entry from the Claude Desktop config and backs up to
+`.bak-cem-civil3dmcp-local`), and the server names itself `cem-civil3dmcp` (`src/index.ts`). The Revit MCP is
+`cem-revitmcp-local` in [ports](concepts/ports.md) and [0002](decisions/0002-own-port-8766.md). Tests first: the new
+`mcp-names.test.mjs` and a server-name check in `skills-tool.test.mjs`. Tool names, the port, the npm package name
+and history are unchanged. Source page [CEM_Workspace#12](sources/issues/CEMENGAL-CEM_Workspace-12.md).

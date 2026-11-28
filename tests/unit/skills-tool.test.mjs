@@ -18,6 +18,10 @@ before(async () => {
 });
 after(() => client.close());
 
+test("the server introduces itself as cem-civil3dmcp", () => {
+  assert.equal(client.getServerVersion().name, "cem-civil3dmcp");
+});
+
 async function getSkill(skillName) {
   const result = await client.callTool({ name: "civil3d_skills", arguments: { action: "get", skillName } });
   assert.notEqual(result.isError, true, result.content[0].text);

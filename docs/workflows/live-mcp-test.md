@@ -1,7 +1,7 @@
 ---
 title: "Live MCP test: drive Civil 3D through the MCP server, with the recorded results"
 type: workflow
-updated: 2026-10-25
+updated: 2026-11-28
 sources: [src/tools/, plugin/Civil3dMcpPlugin/, tests/runner.cjs, https://github.com/CEM-EnriqueRuiz/CEM_API/issues/82]
 related: [build-and-deploy.md, test.md, connect-an-agent.md, ../concepts/file-writes.md, ../concepts/known-gaps.md, ../sources/issues/CEM-EnriqueRuiz-CEM_API-82.md]
 tags: [live, smoke-test, mcp, verification]
@@ -10,7 +10,7 @@ tags: [live, smoke-test, mcp, verification]
 # Live MCP test
 
 "Through MCP" means real MCP calls over stdio to `node build\index.js`, launched exactly as the user's Claude Desktop
-`civil3d` entry says (command, args, env), not raw socket calls. A small client with the Python `mcp` package
+`cem-civil3dmcp-local` entry says (command, args, env), not raw socket calls. A small client with the Python `mcp` package
 (`CEM_AutocadMCP\.venv`) or the MCP SDK's `Client` (as `tests/runner.cjs` does) is enough. Use the test drawing
 opened read-only, never save it, and keep every call harmless: reads, a screenshot, create-then-delete.
 

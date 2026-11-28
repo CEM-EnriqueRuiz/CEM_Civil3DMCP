@@ -91,7 +91,7 @@ Double-click **`setup_claude.bat`** (re-runnable; another port: `setup_claude.ps
 3. installs the .NET 10 SDK with winget if missing (Civil 3D 2027 runs on .NET 10; 2025/2026 used .NET 8 — change `TargetFramework` for those),
 4. `dotnet publish` the plugin (with `CEM_CSharpExtended.dll`, the sibling repo `..\..\CEM_CSharpExtended` must be cloned) and installs it
    as an autoload bundle in `%APPDATA%\Autodesk\ApplicationPlugins\CEM_Civil3DMCP.bundle`,
-5. registers `civil3d` in the Claude desktop config (MS Store and classic paths), with a `.bak-civil3d` backup. `CIVIL3D_PORT` is
+5. registers `cem-civil3dmcp-local` in the Claude desktop config (MS Store and classic paths), removing an old `civil3d` entry, with a `.bak-cem-civil3dmcp-local` backup. `CIVIL3D_PORT` is
    persisted (user environment and the config entry) only for a port other than 8766.
 
 Then restart Civil 3D (choose **"Cargar siempre" / "Always load"** when it asks about the unsigned DLL) and fully quit + reopen Claude.

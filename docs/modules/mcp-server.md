@@ -1,7 +1,7 @@
 ---
-title: "The Node MCP server (civil3d-mcp, build/index.js) and its five tools"
+title: "The Node MCP server (cem-civil3dmcp, build/index.js) and its five tools"
 type: module
-updated: 2026-11-05
+updated: 2026-11-28
 sources: [src/index.ts, src/tools/register.ts, src/tools/queryTool.ts, src/tools/executeTool.ts, src/tools/skillsTool.ts, src/tools/screenshotTool.ts, src/tools/saveTool.ts, src/utils/ConnectionManager.ts, src/utils/SocketClient.ts, src/utils/config.ts, src/utils/logger.ts, package.json, tsconfig.json]
 related: [plugin.md, skills-library.md, ../decisions/0001-code-execution-architecture.md, ../decisions/0002-own-port-8766.md, ../workflows/connect-an-agent.md]
 tags: [mcp, node, typescript, tools]
@@ -10,7 +10,7 @@ tags: [mcp, node, typescript, tools]
 # MCP server
 
 TypeScript in `src/`, compiled by `tsc` to `build/` (ESM, Node16 modules), started over stdio as
-`node build/index.js`; server name `civil3d-mcp`, version 1.2.0. Dependencies: `@modelcontextprotocol/sdk`, `zod` (`package.json` also
+`node build/index.js`; server name `cem-civil3dmcp` (the npm package keeps upstream's `civil3d-mcp`), version 1.2.0; MCP entry `cem-civil3dmcp-local` (root 0050 point 8). Dependencies: `@modelcontextprotocol/sdk`, `zod` (`package.json` also
 declares `ws`, which nothing imports, and says version 1.0.0: [known gaps](../concepts/known-gaps.md)).
 
 | Tool | Plugin call | Notes |

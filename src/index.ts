@@ -6,7 +6,7 @@ import { createLogger } from "./utils/logger.js";
 const log = createLogger("MCP");
 
 const server = new McpServer({
-  name: "civil3d-mcp",
+  name: "cem-civil3dmcp",
   version: "1.2.0",
 });
 

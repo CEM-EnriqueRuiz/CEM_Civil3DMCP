@@ -1,7 +1,7 @@
 ---
 title: "CEM_Civil3DMCP wiki — index"
 type: index
-updated: 2026-11-08
+updated: 2026-11-28
 sources: [README.md, CLAUDE.md, .claude/skills/cem-civil3dmcp-dev/SKILL.md]
 related: [overview.md, log.md]
 tags: [index]
@@ -13,7 +13,7 @@ tags: [index]
 
 **1. Read [overview.md](overview.md).** CEM_Civil3DMCP is a **fork of `barbosaihan/civil3d-mcp`**: a .NET 10
 plugin inside Civil 3D 2027 (`plugin/Civil3dMcpPlugin`, TCP JSON-RPC on `127.0.0.1:8766`, the per-user bundle
-`CEM_Civil3DMCP.bundle`) and a Node MCP server (`src/` → `build/index.js`, `civil3d-mcp`) whose tools run C# in the
+`CEM_Civil3DMCP.bundle`) and a Node MCP server (`src/` → `build/index.js`, server `cem-civil3dmcp`, MCP entry `cem-civil3dmcp-local`) whose tools run C# in the
 drawing, serve the `skills/` templates, capture the view and save the drawing. Upstream vs ours:
 [upstream and fork](concepts/upstream-and-fork.md).
 
@@ -109,3 +109,5 @@ anything that runs in Civil 3D.
   the save-path check, the tests, the onboarding and the live run, with every decision and its reasons.
 - [CEM_CSharpExtended#1](sources/issues/CEMENGAL-CEM_CSharpExtended-1.md): the compile migration to
   `CEM_CSharpExtended.IO.CemTempFolder` (root 0041), and the open items at push time.
+- [CEM_Workspace#12](sources/issues/CEMENGAL-CEM_Workspace-12.md): the MCP entry `cem-civil3dmcp-local` and the
+  server's name `cem-civil3dmcp` (root 0050 point 8); setup removes a stale `civil3d` entry.

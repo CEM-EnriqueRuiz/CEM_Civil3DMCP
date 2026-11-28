@@ -1,7 +1,7 @@
 ---
 title: "Setup and the live harness: setup_claude.ps1, tests/*.cjs, run_all, test_plugin, tools/cem-temp.cjs"
 type: module
-updated: 2026-11-05
+updated: 2026-11-28
 sources: [setup_claude.ps1, setup_claude.bat, tools/cem-temp.cjs, tests/runner.cjs, tests/skills_test.cjs, tests/run_all.ps1, tests/list_acad.bat, test_plugin.cjs]
 related: [../decisions/0003-no-acc-writes-temp-folder.md, ../decisions/0004-per-user-bundle-deploy.md, ../decisions/0002-own-port-8766.md, ../workflows/build-and-deploy.md, ../workflows/live-mcp-test.md]
 tags: [setup, harness, scripts, temp]
@@ -13,7 +13,7 @@ tags: [setup, harness, scripts, temp]
 `npm install` + build; Civil 3D found through the registry and its five DLLs copied to `C_References/`; the .NET 10
 SDK installed by winget if missing; `dotnet publish` the plugin and copy it into the bundle (and check
 `Civil3dMcpPlugin.dll` and `CEM_CSharpExtended.dll` are there); the port ([0002](../decisions/0002-own-port-8766.md));
-the `civil3d` entry in the Claude Desktop config, with a `.bak-civil3d` backup. Its transcript is
+the `cem-civil3dmcp-local` entry in the Claude Desktop config (removing an old `civil3d` entry), with a `.bak-cem-civil3dmcp-local` backup. Its transcript is
 `%TEMP%\Cemengal\Civil3DMCP\setup-yyyyMMdd.log`. An agent does not run it: it changes the user's Claude config and
 environment ([build and deploy](../workflows/build-and-deploy.md)).
 

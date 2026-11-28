@@ -39,7 +39,7 @@ const ALLOWED = {
     [/New-Item -ItemType Directory -Force \$contents/, "deploy: the per-user bundle"],
     [/Copy-Item \(Join-Path \$out "\*"\) \$contents/, "deploy: the published plugin into the bundle"],
     [/Set-Content -Encoding UTF8 \(Join-Path \$bundle "PackageContents\.xml"\)/, "deploy: the bundle manifest"],
-    [/Copy-Item \$cfg "\$cfg\.bak-civil3d" -Force/, "settings: backup of the Claude config the user asked setup to change"],
+    [/Copy-Item \$cfg "\$cfg\.bak-cem-civil3dmcp-local" -Force/, "settings: backup of the Claude config the user asked setup to change"],
     [/\[IO\.File\]::WriteAllText\(\$cfg,/, "settings: the Claude config the user asked setup to change"],
   ],
 };
