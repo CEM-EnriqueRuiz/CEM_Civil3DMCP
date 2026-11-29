@@ -11,3 +11,5 @@ plugin/**/obj/
 
 # Civil 3D References (proprietary DLLs)
 C_References/*.dll
+.claude/settings.local.json
+.codex/
