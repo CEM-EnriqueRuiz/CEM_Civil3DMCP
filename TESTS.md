@@ -1,6 +1,7 @@
 # Tests: traceability
 
-One line per test file: what it verifies and why. Commands and scope: [docs/workflows/test.md](docs/workflows/test.md).
+One line per test file: what it verifies and why. Commands and scope: `CEM_Civil3DMCP box: workflows/test.md`
+(the agent's knowledge is in its box on the CEM platform; see `AGENTS.md`).
 Never shipped: the bundle is the plugin's publish output only, and npm publishes `build/` only.
 
 | Test | Verifies | Why |

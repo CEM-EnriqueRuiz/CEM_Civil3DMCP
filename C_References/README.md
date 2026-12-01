@@ -22,7 +22,7 @@ machine that is Civil 3D 2027, e.g. `D:\Archivos de programa\Autodesk\Autocad 20
 1. Run `setup_claude.ps1` once (it also builds and deploys), or copy the DLLs above by hand from the Civil 3D
    install folder.
 2. Build: `dotnet build plugin\Civil3dMcpPlugin\Civil3dMcpPlugin.csproj -c Release` from the repo root
-   ([build and deploy](../docs/workflows/build-and-deploy.md)).
+   (`CEM_Civil3DMCP box: workflows/build-and-deploy.md`).
 
 > **Note**: These DLLs are proprietary Autodesk files and must NOT be committed to version control.
 > They are already excluded by `.gitignore`.
