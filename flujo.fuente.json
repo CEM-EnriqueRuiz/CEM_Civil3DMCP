@@ -1,0 +1,449 @@
+{
+  "formato": "cem-flujo/1",
+  "agente": "CEM_Civil3DMCP",
+  "titulo": "Trabajar en un dibujo de Civil 3D desde Claude",
+  "que_hace": "Deja que Claude lea y cambie el dibujo abierto en Civil 3D 2027: Claude escribe C#, el complemento lo ejecuta dentro de Civil 3D y devuelve el resultado, una imagen de la vista o el dibujo guardado donde lo pides.",
+  "actores": {
+    "usuario": {
+      "etiqueta": "Tú",
+      "tipo": "persona"
+    },
+    "instalacion": {
+      "etiqueta": "Instalación",
+      "tipo": "codigo",
+      "aclara": "setup_claude.ps1, el programa que lanza setup_claude.bat; no decide nada."
+    },
+    "claude": {
+      "etiqueta": "Claude",
+      "tipo": "modelo",
+      "aclara": "La IA con la que hablas, conectada al servidor MCP cem-civil3dmcp."
+    },
+    "servidor": {
+      "etiqueta": "Servidor MCP",
+      "tipo": "codigo",
+      "aclara": "El programa en Node que da a Claude sus cinco herramientas civil3d_*; no decide nada."
+    },
+    "complemento": {
+      "etiqueta": "Complemento de Civil 3D",
+      "tipo": "codigo",
+      "aclara": "El programa en .NET que corre dentro de Civil 3D y ejecuta lo que le llega; no decide nada."
+    }
+  },
+  "reglas_generales": [
+    {
+      "actor": "complemento",
+      "texto": "Escucha solo en este ordenador (127.0.0.1) y atiende una petición por conexión."
+    },
+    {
+      "actor": "complemento",
+      "texto": "Todo lo que toca el dibujo corre en el hilo principal de Civil 3D, una petición detrás de otra."
+    },
+    {
+      "actor": "complemento",
+      "texto": "El filtro de scripts solo rechaza unas pocas llamadas peligrosas por su texto: no es un entorno aislado, y el código corre con tus permisos."
+    },
+    {
+      "actor": "complemento",
+      "texto": "Nunca escribe en ACC ni junto a su DLL: sus registros y capturas van a %TEMP%\\Cemengal\\Civil3DMCP, que se limpia solo."
+    },
+    {
+      "actor": "claude",
+      "texto": "Guarda el dibujo solo cuando lo pides y donde lo pides; un cambio sin guardar vive solo en memoria."
+    }
+  ],
+  "pasos": [
+    {
+      "clave": "inicio",
+      "tipo": "inicio",
+      "titulo": "Inicio",
+      "que_es": "Lo que tiene que estar listo antes de pedir nada.",
+      "nodos": [
+        {
+          "clave": "instalar",
+          "tipo": "tarea",
+          "titulo": "Instalar, una vez por ordenador",
+          "que_es": "El complemento en Civil 3D y el servidor en Claude.",
+          "pasa": [
+            {
+              "actor": "usuario",
+              "texto": "Ejecutas setup_claude.bat."
+            },
+            {
+              "actor": "instalacion",
+              "texto": "Compila el servidor MCP y el complemento, deja el complemento como bundle de carga automática en tu perfil y registra el servidor en Claude."
+            },
+            {
+              "actor": "instalacion",
+              "texto": "Usa el puerto 8766; solo guarda CIVIL3D_PORT si le das otro."
+            }
+          ],
+          "sale": "Claude con las herramientas civil3d_* y Civil 3D con el complemento."
+        },
+        {
+          "clave": "abrir-civil3d",
+          "tipo": "tarea",
+          "titulo": "Abrir Civil 3D",
+          "que_es": "El complemento arranca con Civil 3D.",
+          "pasa": [
+            {
+              "actor": "usuario",
+              "texto": "Abres Civil 3D 2027 y el dibujo en el que quieres trabajar."
+            },
+            {
+              "actor": "complemento",
+              "texto": "Se carga, toma el hilo principal y empieza a escuchar en el puerto; si no puede, lo dice en la línea de comandos."
+            }
+          ],
+          "detalle": "C3DMCPSTART, C3DMCPSTOP y C3DMCPSTATUS arrancan, paran y muestran el estado de la escucha.",
+          "sale": "El complemento escuchando."
+        },
+        {
+          "clave": "pedir",
+          "tipo": "tarea",
+          "titulo": "Pedir a Claude",
+          "que_es": "Lo que quieres saber o cambiar del dibujo.",
+          "pasa": [
+            {
+              "actor": "usuario",
+              "texto": "Le pides a Claude, con tus palabras, lo que quieres del dibujo."
+            }
+          ],
+          "sale": "Tu petición."
+        }
+      ]
+    },
+    {
+      "clave": "preparar",
+      "tipo": "paso",
+      "titulo": "Preparar el código",
+      "que_es": "Claude convierte tu petición en C# para Civil 3D.",
+      "nodos": [
+        {
+          "clave": "buscar-plantilla",
+          "tipo": "tarea",
+          "titulo": "Buscar una plantilla",
+          "que_es": "Las plantillas de C# probadas del repositorio.",
+          "pasa": [
+            {
+              "actor": "claude",
+              "texto": "Busca con civil3d_skills una plantilla para lo que pides: las lista, las busca por palabra o lee una entera."
+            },
+            {
+              "actor": "servidor",
+              "texto": "Lee las plantillas de la carpeta skills, sin hablar con Civil 3D, y da de cada una su categoría, su descripción, si escribe en el dibujo, en qué versión se verificó y sus parámetros."
+            }
+          ],
+          "sale": "Una plantilla, o ninguna."
+        },
+        {
+          "clave": "escribir-codigo",
+          "tipo": "tarea",
+          "titulo": "Escribir el C#",
+          "que_es": "El código que se va a ejecutar en el dibujo.",
+          "pasa": [
+            {
+              "actor": "claude",
+              "texto": "Adapta la plantilla o escribe el C#, con el documento, el dibujo de Civil 3D, la base de datos, la transacción y el editor a mano."
+            },
+            {
+              "actor": "claude",
+              "texto": "Lo manda con civil3d_query si solo lee, y con civil3d_execute si crea, cambia o borra algo, aunque sea temporal."
+            }
+          ],
+          "sale": "El código."
+        }
+      ]
+    },
+    {
+      "clave": "ejecutar",
+      "tipo": "paso",
+      "titulo": "Ejecutar en Civil 3D",
+      "que_es": "El código corre dentro de Civil 3D, en su hilo principal.",
+      "nodos": [
+        {
+          "clave": "conectar",
+          "tipo": "tarea",
+          "titulo": "Mandar el código",
+          "que_es": "Una conexión por llamada.",
+          "pasa": [
+            {
+              "actor": "servidor",
+              "texto": "Abre una conexión con el complemento y le manda el código, como solo lectura con civil3d_query o para escribir con civil3d_execute."
+            }
+          ],
+          "detalle": "Si el complemento no responde en 5 segundos, el servidor devuelve que Civil 3D no está abierto o no tiene el complemento cargado.",
+          "sale": "El código en el complemento."
+        },
+        {
+          "clave": "escribe",
+          "tipo": "rombo",
+          "titulo": "¿Es para escribir?",
+          "decide": [
+            {
+              "actor": "complemento",
+              "texto": "Una consulta corre sin bloquear el documento y sin paso de deshacer; un cambio corre dentro del comando MCPEXEC, con el documento bloqueado."
+            }
+          ],
+          "opciones": [
+            {
+              "respuesta": "no",
+              "sigue": "ejecutar-codigo"
+            },
+            {
+              "respuesta": "sí",
+              "sigue": "civil3d-libre"
+            }
+          ]
+        },
+        {
+          "clave": "civil3d-libre",
+          "tipo": "rombo",
+          "titulo": "¿Arranca MCPEXEC en 30 segundos?",
+          "decide": [
+            {
+              "actor": "complemento",
+              "texto": "Pone el cambio en cola y lanza el comando MCPEXEC; Civil 3D solo lo arranca cuando está libre, sin otro comando ni un cuadro de diálogo abierto."
+            }
+          ],
+          "opciones": [
+            {
+              "respuesta": "sí",
+              "sigue": "ejecutar-codigo"
+            },
+            {
+              "respuesta": "no",
+              "salida": {
+                "tipo": "vuelta",
+                "vuelve_a": "conectar",
+                "titulo": "Civil 3D está ocupado",
+                "pasa": [
+                  {
+                    "actor": "complemento",
+                    "texto": "Retira el cambio de la cola y responde CIVIL3D.BUSY, sin tocar el dibujo."
+                  },
+                  {
+                    "actor": "claude",
+                    "texto": "Te pide que pulses Esc en Civil 3D."
+                  },
+                  {
+                    "actor": "usuario",
+                    "texto": "Pulsas Esc, y Claude lo manda otra vez."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "clave": "ejecutar-codigo",
+          "tipo": "tarea",
+          "titulo": "Ejecutar el código",
+          "que_es": "Filtro, compilación y ejecución en una transacción.",
+          "pasa": [
+            {
+              "actor": "complemento",
+              "texto": "Pasa el filtro de scripts, compila el código y lo ejecuta dentro de una transacción."
+            },
+            {
+              "actor": "complemento",
+              "texto": "Una consulta nunca confirma la transacción. Un cambio que termina la confirma y queda como un solo paso de deshacer; si falla, no queda nada."
+            }
+          ],
+          "detalle": "Un script que pasa de 300 segundos se corta. Un cambio queda en memoria hasta que guardas.",
+          "sale": "Lo que devuelve el código, en JSON, o el error."
+        }
+      ]
+    },
+    {
+      "clave": "revisar",
+      "tipo": "paso",
+      "titulo": "Revisar el resultado",
+      "que_es": "Claude lee lo que volvió y, tras un cambio, mira el dibujo.",
+      "nodos": [
+        {
+          "clave": "ejecuto-bien",
+          "tipo": "rombo",
+          "titulo": "¿Se ejecutó sin error?",
+          "decide": [
+            {
+              "actor": "complemento",
+              "texto": "Responde el valor del código o un error con su código: el texto está vacío, el filtro lo rechazó, no compila, tardó demasiado, no hay dibujo abierto o el código lanzó una excepción."
+            }
+          ],
+          "opciones": [
+            {
+              "respuesta": "sí",
+              "sigue": "mirar-dibujo"
+            },
+            {
+              "respuesta": "no",
+              "salida": {
+                "tipo": "vuelta",
+                "vuelve_a": "escribir-codigo",
+                "titulo": "Corregir el código",
+                "pasa": [
+                  {
+                    "actor": "claude",
+                    "texto": "Lee el error y corrige el código, o te dice lo que falta, como abrir un dibujo."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "clave": "mirar-dibujo",
+          "tipo": "tarea",
+          "titulo": "Mirar el dibujo",
+          "que_es": "Una imagen de lo que muestra Civil 3D, sobre todo tras un cambio.",
+          "pasa": [
+            {
+              "actor": "claude",
+              "texto": "Pide una captura con civil3d_screenshot: la vista actual, la ventana del dibujo o la de Civil 3D entera, con o sin zoom a la extensión."
+            },
+            {
+              "actor": "complemento",
+              "texto": "Genera la imagen, la reduce, la guarda en la carpeta temporal y la devuelve."
+            }
+          ],
+          "detalle": "La vista se dibuja aparte y sale aunque Civil 3D esté tapado; el zoom a la extensión cambia tu vista.",
+          "sale": "La imagen del dibujo."
+        },
+        {
+          "clave": "se-ve-bien",
+          "tipo": "rombo",
+          "titulo": "¿Es lo que pediste?",
+          "decide": [
+            {
+              "actor": "claude",
+              "texto": "Compara lo que devolvió el código y lo que se ve con lo que pediste."
+            }
+          ],
+          "opciones": [
+            {
+              "respuesta": "sí",
+              "sigue": "responder"
+            },
+            {
+              "respuesta": "no",
+              "salida": {
+                "tipo": "vuelta",
+                "vuelve_a": "escribir-codigo",
+                "titulo": "Otro intento",
+                "pasa": [
+                  {
+                    "actor": "claude",
+                    "texto": "Escribe otro código que arregle lo que está mal."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "clave": "responder",
+          "tipo": "tarea",
+          "titulo": "Responderte",
+          "que_es": "Lo que hizo, en tus palabras.",
+          "pasa": [
+            {
+              "actor": "claude",
+              "texto": "Te dice el resultado."
+            },
+            {
+              "actor": "usuario",
+              "texto": "Si no te gusta un cambio, lo deshaces en Civil 3D con U: cada civil3d_execute es un paso."
+            }
+          ],
+          "sale": "La respuesta a tu petición."
+        }
+      ]
+    },
+    {
+      "clave": "guardar",
+      "tipo": "paso",
+      "titulo": "Guardar el dibujo",
+      "que_es": "civil3d_save: el único modo de que un cambio llegue al disco.",
+      "nodos": [
+        {
+          "clave": "pides-guardar",
+          "tipo": "rombo",
+          "titulo": "¿Pides guardar?",
+          "decide": [
+            {
+              "actor": "usuario",
+              "texto": "Decides si se guarda, y dónde."
+            }
+          ],
+          "opciones": [
+            {
+              "respuesta": "no",
+              "sigue": "fin"
+            },
+            {
+              "respuesta": "sí",
+              "sigue": "guardar-dibujo"
+            }
+          ]
+        },
+        {
+          "clave": "guardar-dibujo",
+          "tipo": "tarea",
+          "titulo": "Guardar",
+          "que_es": "En su sitio o con otro nombre.",
+          "pasa": [
+            {
+              "actor": "claude",
+              "texto": "Llama a civil3d_save sin ruta para guardar en su sitio, o con la ruta .dwg que le diste."
+            },
+            {
+              "actor": "complemento",
+              "texto": "Guarda el dibujo; con una ruta, guarda como, y el dibujo sigue con el nombre nuevo."
+            }
+          ],
+          "sale": "El dibujo en disco, o el error."
+        },
+        {
+          "clave": "ruta-valida",
+          "tipo": "rombo",
+          "titulo": "¿Se puede guardar ahí?",
+          "decide": [
+            {
+              "actor": "complemento",
+              "texto": "Sin ruta, el dibujo tiene que haberse guardado antes; con ruta, tiene que ser absoluta, acabar en .dwg y su carpeta existir."
+            }
+          ],
+          "opciones": [
+            {
+              "respuesta": "sí",
+              "sigue": "fin"
+            },
+            {
+              "respuesta": "no",
+              "salida": {
+                "tipo": "vuelta",
+                "vuelve_a": "pides-guardar",
+                "titulo": "Ruta no válida",
+                "pasa": [
+                  {
+                    "actor": "complemento",
+                    "texto": "No guarda y dice por qué."
+                  },
+                  {
+                    "actor": "claude",
+                    "texto": "Te pide una ruta válida; nunca elige una por su cuenta."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "clave": "fin",
+      "tipo": "fin",
+      "titulo": "Fin"
+    }
+  ]
+}
