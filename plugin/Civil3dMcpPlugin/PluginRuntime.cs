@@ -1,24 +1,18 @@
-using System.Collections.Concurrent;
-using System.Text.Json;
-using System.Text.Json.Nodes;
+using System.Net.Sockets;
+using CEM_CSharpExtended.Connection.Service;
+using CEM_CSharpExtended.IO;
 
 namespace Civil3DMcpPlugin;
 
-/// <summary>Status record for plugin diagnostics.</summary>
-public sealed record PluginStatus(
-  bool IsRunning,
-  bool OperationInProgress,
-  string? CurrentOperation,
-  int QueueDepth
-);
-
 /// <summary>
-/// Manages the plugin lifecycle: starts/stops the TCP server,
-/// handles raw JSON-RPC requests, and provides parameter extraction helpers.
+/// The two ways into this Civil 3D, and the one dispatch both run through:
+/// - the local socket (<see cref="LocalSocket"/>): this Windows user's programs, with the token it issued, a lector's
+///   commands only;
+/// - the Civil3DMCP service (<see cref="ServiceLink"/>): the person who signed in, by their CEM role, which the service checks.
 /// </summary>
 public static class PluginRuntime
 {
-  public const string Version = "1.2.0";
+  public const string Version = "2.0.0";
 
   /// <summary>TCP port: <see cref="PortSetting.Default"/>, or the CIVIL3D_PORT environment variable.</summary>
   public static readonly int Port = PortSetting.Resolve(Environment.GetEnvironmentVariable("CIVIL3D_PORT"));
@@ -26,183 +20,51 @@ public static class PluginRuntime
   /// <summary>The app name of this plugin's folder under %TEMP%\Cemengal (root decision 0031).</summary>
   public const string TempApp = "Civil3DMCP";
 
-  private static readonly object Sync = new();
-  private static RpcTcpServer? _server;
-  private static int _queueDepth;
-  private static int _activeOperations;
-  private static string? _currentOperation;
+  private static readonly CemLocalToken Token = new(new CemProtectedFolder(ServiceLink.App.Folder));
+  private static LocalSocket? _socket; // the main thread's only
+  private static int _running;
 
-  public static void StartServer()
-  {
-    lock (Sync)
-    {
-      if (_server != null) return;
-      _server = new RpcTcpServer(Port, HandleRawRequestAsync);
-      _server.Start();
-    }
-  }
+  public static string Status =>
+    $"Civil3D MCP {Version}. Local socket: {(_socket == null ? "closed" : $"port {Port}, read-only")}. Service: {ServiceLink.State}. Requests running: {_running}.";
 
-  public static void StopServer()
+  /// <summary>Opens the local socket and says how it went: a second Civil 3D finds the port taken, which is no error.</summary>
+  public static string StartSocket()
   {
-    lock (Sync)
+    if (_socket != null) return $"Civil3D MCP: already listening on port {Port} (read-only, this computer).";
+    var gate = new CemJsonRpcGate((request, _) => RunAsync(request, local: true), Token, ReadOnlyCommands.All, ReadOnlyCommands.Refusal, Log);
+    var socket = new LocalSocket(Port, gate.ProcessAsync);
+    try { socket.Start(); }
+    catch (SocketException)
     {
-      _server?.Stop();
-      _server = null;
-      _currentOperation = null;
-      _activeOperations = 0;
-      _queueDepth = 0;
+      return $"Civil3D MCP: port {Port} is taken, by another Civil 3D or another program; this one is reached through the service only.";
     }
-  }
-
-  public static PluginStatus GetStatus()
-  {
-    lock (Sync)
-    {
-      return new PluginStatus(
-        _server != null,
-        _activeOperations > 0,
-        _currentOperation,
-        _queueDepth
-      );
-    }
-  }
-
-  /// <summary>
-  /// Parses a raw JSON-RPC request string, dispatches to the appropriate
-  /// command handler, and returns the serialized JSON-RPC response.
-  /// </summary>
-  public static async Task<string> HandleRawRequestAsync(
-    string rawRequest,
-    CancellationToken cancellationToken)
-  {
-    JsonNode? parsed;
-    try
-    {
-      parsed = JsonNode.Parse(rawRequest);
-    }
+    // Once the port is ours: a Civil 3D that cannot open it must not replace the first one's token. Until then every
+    // request is refused.
+    try { Token.Issue(); }
     catch (Exception ex)
     {
-      return SerializeError(null, "CIVIL3D.INVALID_INPUT", $"Invalid JSON request: {ex.Message}");
+      socket.Stop();
+      return $"Civil3D MCP: the local socket is closed, its token could not be written to {Token.FilePath} ({ex.Message}).";
     }
-
-    if (parsed is not JsonObject request)
-    {
-      return SerializeError(null, "CIVIL3D.INVALID_INPUT", "JSON-RPC request must be an object.");
-    }
-
-    var id = request["id"]?.DeepClone();
-    var method = request["method"]?.GetValue<string>();
-    var parameters = request["params"] as JsonObject;
-
-    if (string.IsNullOrWhiteSpace(method))
-    {
-      return SerializeError(id, "CIVIL3D.INVALID_INPUT", "JSON-RPC request is missing method.");
-    }
-
-    lock (Sync) { _queueDepth++; }
-
-    try
-    {
-      lock (Sync)
-      {
-        _queueDepth--;
-        _activeOperations++;
-        _currentOperation = method;
-      }
-
-      var result = await CommandDispatcher.DispatchAsync(method, parameters, cancellationToken);
-      return SerializeResult(id, result);
-    }
-    catch (JsonRpcDispatchException ex)
-    {
-      return SerializeError(id, ex.Code, ex.Message);
-    }
-    catch (Exception ex)
-    {
-      return SerializeError(id, "CIVIL3D.TRANSACTION_FAILED", ex.Message);
-    }
-    finally
-    {
-      lock (Sync)
-      {
-        _activeOperations = Math.Max(0, _activeOperations - 1);
-        _currentOperation = _activeOperations == 0 ? null : _currentOperation;
-      }
-    }
+    _socket = socket;
+    return $"Civil3D MCP: listening on port {Port} (read-only, this computer).";
   }
 
-  // ── Parameter extraction helpers ──
-
-  public static string GetRequiredString(JsonObject? parameters, string name)
+  public static void StopSocket()
   {
-    var value = parameters?[name];
-    if (value == null)
-      throw new JsonRpcDispatchException("CIVIL3D.INVALID_INPUT", $"Missing required parameter '{name}'.");
-    var s = value.GetValue<string>();
-    if (string.IsNullOrWhiteSpace(s))
-      throw new JsonRpcDispatchException("CIVIL3D.INVALID_INPUT", $"Parameter '{name}' must be a non-empty string.");
-    return s;
+    _socket?.Stop();
+    _socket = null;
+    Token.Revoke();
   }
 
-  public static double GetRequiredDouble(JsonObject? parameters, string name)
+  /// <summary>One request, already admitted by its way in, and its whole answer.</summary>
+  public static async Task<string> RunAsync(string request, bool local)
   {
-    var value = parameters?[name];
-    if (value == null)
-      throw new JsonRpcDispatchException("CIVIL3D.INVALID_INPUT", $"Missing required parameter '{name}'.");
-    return value.GetValue<double>();
+    Interlocked.Increment(ref _running);
+    try { return await JsonRpc.AnswerAsync(request, (method, parameters) => CommandDispatcher.DispatchAsync(method, parameters, local)); }
+    finally { Interlocked.Decrement(ref _running); }
   }
 
-  public static int GetRequiredInt(JsonObject? parameters, string name)
-  {
-    var value = parameters?[name];
-    if (value == null)
-      throw new JsonRpcDispatchException("CIVIL3D.INVALID_INPUT", $"Missing required parameter '{name}'.");
-    return value.GetValue<int>();
-  }
-
-  public static string? GetOptionalString(JsonObject? parameters, string name)
-    => parameters?[name]?.GetValue<string?>();
-
-  public static double? GetOptionalDouble(JsonObject? parameters, string name)
-    => parameters?[name] != null ? parameters[name]!.GetValue<double>() : null;
-
-  public static int? GetOptionalInt(JsonObject? parameters, string name)
-    => parameters?[name] != null ? parameters[name]!.GetValue<int>() : null;
-
-  public static bool? GetOptionalBool(JsonObject? parameters, string name)
-    => parameters?[name] != null ? parameters[name]!.GetValue<bool>() : null;
-
-  // ── JSON-RPC serialization ──
-
-  private static string SerializeResult(JsonNode? id, object? result)
-  {
-    var response = new JsonObject
-    {
-      ["jsonrpc"] = "2.0",
-      ["id"] = id,
-      ["result"] = result == null ? null : JsonSerializer.SerializeToNode(result, JsonSerializerOptions),
-    };
-    return response.ToJsonString(JsonSerializerOptions);
-  }
-
-  private static string SerializeError(JsonNode? id, string code, string message)
-  {
-    var response = new JsonObject
-    {
-      ["jsonrpc"] = "2.0",
-      ["id"] = id,
-      ["error"] = new JsonObject
-      {
-        ["code"] = code,
-        ["message"] = message,
-      },
-    };
-    return response.ToJsonString(JsonSerializerOptions);
-  }
-
-  private static readonly JsonSerializerOptions JsonSerializerOptions = new()
-  {
-    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    WriteIndented = false,
-  };
+  /// <summary>%TEMP%\Cemengal\Civil3DMCP\plugin-yyyyMMdd.log: the link's and the gate's lines, which never hold a token.</summary>
+  public static void Log(string line) => CemTempFolder.AppendLog(TempApp, "plugin", $"{DateTime.Now:HH:mm:ss} {line}");
 }

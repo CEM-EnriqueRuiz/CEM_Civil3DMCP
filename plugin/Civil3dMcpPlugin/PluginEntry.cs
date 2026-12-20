@@ -1,77 +1,75 @@
-using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Runtime;
 using App = Autodesk.AutoCAD.ApplicationServices.Application;
 
 [assembly: ExtensionApplication(typeof(Civil3DMcpPlugin.PluginEntry))]
 [assembly: CommandClass(typeof(Civil3DMcpPlugin.PluginEntry))]
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")] // the project writes no assembly info
 
 namespace Civil3DMcpPlugin;
 
 /// <summary>
-/// Entry point for the Civil 3D MCP plugin.
-/// Loads when Civil 3D starts, from the per-user autoload bundle CEM_Civil3DMCP.bundle (docs/decisions/0004), and
-/// starts a TCP socket server that listens for JSON-RPC commands from the MCP server.
+/// Entry point for the Civil 3D MCP plugin, loaded when Civil 3D starts from the per-user autoload bundle
+/// CEM_Civil3DMCP.bundle (docs/decisions/0004). It opens the local socket, and the service link only with a session the
+/// person already saved: nothing privileged starts by itself, and only C3DMCPSIGNIN asks anybody to sign in.
 /// </summary>
 public sealed class PluginEntry : IExtensionApplication
 {
   public void Initialize()
   {
-    // Initialize runs on the AutoCAD main thread: remember it so TCP requests
+    // Initialize runs on the AutoCAD main thread: remember it so requests
     // (which arrive on thread-pool threads) can be marshalled back to it.
     CivilExecution.CaptureMainThread();
     try
     {
-      PluginRuntime.StartServer();
-      WriteMessage($"Civil3D MCP plugin initialized (port {PluginRuntime.Port}).");
+      var documents = App.DocumentManager;
+      documents.DocumentActivated += (_, e) => { ServiceLink.Label(e.Document?.Name); Notices.Flush(); };
+      documents.DocumentDestroyed += (_, _) => ServiceLink.Label(documents.MdiActiveDocument?.Name);
+      ServiceLink.Label(documents.MdiActiveDocument?.Name);
+      Notices.Say(PluginRuntime.StartSocket());
+      _ = Task.Run(async () =>
+      {
+        try { await ServiceLink.JoinAsync(); }
+        catch (System.Exception ex) { Notices.Post($"Civil3D MCP: the service link failed to start ({ex.Message})."); }
+      });
     }
     catch (System.Exception ex)
     {
-      WriteMessage($"Civil3D MCP plugin failed to initialize: {ex.Message}");
+      Notices.Say($"Civil3D MCP plugin failed to initialize: {ex.Message}");
     }
   }
 
-  public void Terminate()
-  {
-    PluginRuntime.StopServer();
-  }
+  public void Terminate() => StopAll();
 
-  /// <summary>Internal: executes queued civil3d_execute writes as one undoable command.</summary>
+  /// <summary>Internal: executes one queued civil3d_execute write as one undoable command.</summary>
   [CommandMethod("MCPEXEC", CommandFlags.Modal | CommandFlags.NoHistory | CommandFlags.NoMultiple)]
-  public void McpExecCommand() => CivilExecution.RunPendingWrites();
+  public void McpExecCommand() => CivilExecution.RunNextWrite();
 
-  /// <summary>Manually start the MCP TCP listener.</summary>
+  /// <summary>Sign in with a CEM account and join the Civil3DMCP service.</summary>
+  [CommandMethod("C3DMCPSIGNIN", CommandFlags.Session)]
+  public void SignInCommand() => Notices.Say($"Civil3D MCP: {ServiceLink.SignIn(App.MainWindow.Handle)}");
+
+  /// <summary>Open the local socket again.</summary>
   [CommandMethod("C3DMCPSTART")]
   public void StartCommand()
   {
     CivilExecution.CaptureMainThread();
-    PluginRuntime.StartServer();
-    WriteMessage($"Civil3D MCP listener started on port {PluginRuntime.Port}.");
+    Notices.Say(PluginRuntime.StartSocket());
   }
 
-  /// <summary>Manually stop the MCP TCP listener.</summary>
+  /// <summary>Close both ways in, which signs out of the service.</summary>
   [CommandMethod("C3DMCPSTOP")]
   public void StopCommand()
   {
-    PluginRuntime.StopServer();
-    WriteMessage("Civil3D MCP listener stopped.");
+    StopAll();
+    Notices.Say("Civil3D MCP: the local socket and the service link are closed.");
   }
 
-  /// <summary>Check the status of the MCP TCP listener.</summary>
   [CommandMethod("C3DMCPSTATUS")]
-  public void StatusCommand()
-  {
-    var status = PluginRuntime.GetStatus();
-    WriteMessage(
-      $"Civil3D MCP listener running: {status.IsRunning}; " +
-      $"pending: {status.QueueDepth}; " +
-      $"active: {status.OperationInProgress}; " +
-      $"current: {status.CurrentOperation ?? "<none>"}"
-    );
-  }
+  public void StatusCommand() => Notices.Say(PluginRuntime.Status);
 
-  private static void WriteMessage(string message)
+  private static void StopAll()
   {
-    var doc = App.DocumentManager.MdiActiveDocument;
-    doc?.Editor.WriteMessage($"\n{message}");
+    ServiceLink.Stop();
+    PluginRuntime.StopSocket();
   }
 }

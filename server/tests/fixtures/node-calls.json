@@ -1,0 +1,378 @@
+[
+  {
+    "label": "query",
+    "name": "civil3d_query",
+    "args": {
+      "code": "return 1;"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"return 1;\",\"readOnly\":true},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"name\": \"Vía ñ € 😀 <b>&\\\"\\\\\",\n  \"tab\": \"a\\tb\\nc\",\n  \"ints\": [\n    0,\n    1,\n    -1,\n    9007199254740991\n  ],\n  \"floats\": [\n    3000,\n    0.5,\n    0.0001,\n    0.00005,\n    0.00001,\n    0.0000015,\n    0.000001,\n    1e-7,\n    2.5e-9,\n    100000000000000000000,\n    1e+21,\n    1.5e+22,\n    123456.789,\n    -0.00002,\n    0.30000000000000004\n  ],\n  \"empty\": {},\n  \"none\": [],\n  \"nested\": {\n    \"a\": null,\n    \"b\": [\n      true,\n      false,\n      {\n        \"c\": []\n      }\n    ]\n  }\n}"
+        }
+      ]
+    },
+    "plugin": {
+      "result": {
+        "name": "Vía ñ € 😀 <b>&\"\\",
+        "tab": "a\tb\nc",
+        "ints": [
+          0,
+          1,
+          -1,
+          9007199254740991
+        ],
+        "floats": [
+          3000.0,
+          0.5,
+          0.0001,
+          5e-05,
+          1e-05,
+          1.5e-06,
+          1e-06,
+          1e-07,
+          2.5e-09,
+          1e+20,
+          1e+21,
+          1.5e+22,
+          123456.789,
+          -2e-05,
+          0.30000000000000004
+        ],
+        "empty": {},
+        "none": [],
+        "nested": {
+          "a": null,
+          "b": [
+            true,
+            false,
+            {
+              "c": []
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "query null",
+    "name": "civil3d_query",
+    "args": {
+      "code": "return null;"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"return null;\",\"readOnly\":true},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "null"
+        }
+      ]
+    },
+    "plugin": {
+      "result": null
+    }
+  },
+  {
+    "label": "query text",
+    "name": "civil3d_query",
+    "args": {
+      "code": "x"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"x\",\"readOnly\":true},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "\"hola\""
+        }
+      ]
+    },
+    "plugin": {
+      "result": "hola"
+    }
+  },
+  {
+    "label": "query number",
+    "name": "civil3d_query",
+    "args": {
+      "code": "x"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"x\",\"readOnly\":true},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "0.00005"
+        }
+      ]
+    },
+    "plugin": {
+      "result": 5e-05
+    }
+  },
+  {
+    "label": "query error",
+    "name": "civil3d_query",
+    "args": {
+      "code": "x"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"x\",\"readOnly\":true},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Query failed: No se pudo: á"
+        }
+      ],
+      "isError": true
+    },
+    "plugin": {
+      "error": {
+        "code": "CIVIL3D.BUSY",
+        "message": "No se pudo: á"
+      }
+    }
+  },
+  {
+    "label": "query empty error",
+    "name": "civil3d_query",
+    "args": {
+      "code": "x"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"x\",\"readOnly\":true},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Query failed: Unknown error from Civil 3D plugin"
+        }
+      ],
+      "isError": true
+    },
+    "plugin": {
+      "error": {
+        "code": "CIVIL3D.BUSY",
+        "message": ""
+      }
+    }
+  },
+  {
+    "label": "execute",
+    "name": "civil3d_execute",
+    "args": {
+      "code": "x"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"x\",\"readOnly\":false},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"success\": true\n}"
+        }
+      ]
+    },
+    "plugin": {
+      "result": {
+        "success": true
+      }
+    }
+  },
+  {
+    "label": "execute description",
+    "name": "civil3d_execute",
+    "args": {
+      "code": "x",
+      "description": "d"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"x\",\"readOnly\":false,\"description\":\"d\"},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"success\": true\n}"
+        }
+      ]
+    },
+    "plugin": {
+      "result": {
+        "success": true
+      }
+    }
+  },
+  {
+    "label": "execute error",
+    "name": "civil3d_execute",
+    "args": {
+      "code": "x"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"executeCode\",\"params\":{\"code\":\"x\",\"readOnly\":false},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Execution failed: boom"
+        }
+      ],
+      "isError": true
+    },
+    "plugin": {
+      "error": {
+        "code": "CIVIL3D.BUSY",
+        "message": "boom"
+      }
+    }
+  },
+  {
+    "label": "save",
+    "name": "civil3d_save",
+    "args": {},
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"saveDrawing\",\"params\":{},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"saved\": true,\n  \"name\": \"a.dwg\",\n  \"fullName\": \"C:\\\\x\\\\a.dwg\"\n}"
+        }
+      ]
+    },
+    "plugin": {
+      "result": {
+        "saved": true,
+        "name": "a.dwg",
+        "fullName": "C:\\x\\a.dwg"
+      }
+    }
+  },
+  {
+    "label": "save as",
+    "name": "civil3d_save",
+    "args": {
+      "path": "C:\\x\\a.dwg"
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"saveDrawing\",\"params\":{\"path\":\"C:\\\\x\\\\a.dwg\"},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"saved\": true\n}"
+        }
+      ]
+    },
+    "plugin": {
+      "result": {
+        "saved": true
+      }
+    }
+  },
+  {
+    "label": "save error",
+    "name": "civil3d_save",
+    "args": {},
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"saveDrawing\",\"params\":{},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Save failed: never saved"
+        }
+      ],
+      "isError": true
+    },
+    "plugin": {
+      "error": {
+        "code": "CIVIL3D.BUSY",
+        "message": "never saved"
+      }
+    }
+  },
+  {
+    "label": "screenshot",
+    "name": "civil3d_screenshot",
+    "args": {},
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"captureView\",\"params\":{\"mode\":\"view\",\"zoomExtents\":false},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "image",
+          "data": "iVBORw0KGgo=",
+          "mimeType": "image/png"
+        },
+        {
+          "type": "text",
+          "text": "Captured Drawing1.dwg (view, 1600x1000). Saved to C:\\t\\c.png"
+        }
+      ]
+    },
+    "plugin": {
+      "result": {
+        "mode": "view",
+        "drawing": "Drawing1.dwg",
+        "width": 1600,
+        "height": 1000,
+        "mimeType": "image/png",
+        "savedTo": "C:\\t\\c.png",
+        "base64": "iVBORw0KGgo="
+      }
+    }
+  },
+  {
+    "label": "screenshot all",
+    "name": "civil3d_screenshot",
+    "args": {
+      "mode": "window",
+      "zoomExtents": true,
+      "width": 800,
+      "height": 600,
+      "maxSize": 900
+    },
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"captureView\",\"params\":{\"mode\":\"window\",\"zoomExtents\":true,\"width\":800,\"height\":600,\"maxSize\":900},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "image",
+          "data": "iVBORw0KGgo=",
+          "mimeType": "image/png"
+        },
+        {
+          "type": "text",
+          "text": "Captured Drawing1.dwg (view, 1600x1000). Saved to C:\\t\\c.png"
+        }
+      ]
+    },
+    "plugin": {
+      "result": {
+        "mode": "view",
+        "drawing": "Drawing1.dwg",
+        "width": 1600,
+        "height": 1000,
+        "mimeType": "image/png",
+        "savedTo": "C:\\t\\c.png",
+        "base64": "iVBORw0KGgo="
+      }
+    }
+  },
+  {
+    "label": "screenshot error",
+    "name": "civil3d_screenshot",
+    "args": {},
+    "request": "{\"jsonrpc\":\"2.0\",\"method\":\"captureView\",\"params\":{\"mode\":\"view\",\"zoomExtents\":false},\"id\":\"<id>\"}",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Screenshot failed: minimized"
+        }
+      ],
+      "isError": true
+    },
+    "plugin": {
+      "error": {
+        "code": "CIVIL3D.BUSY",
+        "message": "minimized"
+      }
+    }
+  }
+]

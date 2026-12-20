@@ -23,11 +23,38 @@
         "NODE_EXTRA_CA_CERTS": "${CEM_API_CERT:-..\\..\\CEM_APIProxy\\certs\\localhost-cert.pem}"
       }
     },
+    "cem-civil3dmcp-default": {
+      "type": "stdio",
+      "command": "${CEM_CIVIL3DMCP_PYTHON:-server\\.venv\\Scripts\\python.exe}",
+      "args": [
+        "-P",
+        "-m",
+        "cem_civil3d_mcp"
+      ]
+    },
     "cem-civil3dmcp-local": {
       "type": "stdio",
-      "command": "node",
+      "command": "${CEM_CIVIL3DMCP_PYTHON:-server\\.venv\\Scripts\\python.exe}",
       "args": [
-        "build/index.js"
+        "-P",
+        "-m",
+        "cem_civil3d_mcp",
+        "--transport",
+        "bridge"
+      ],
+      "env": {
+        "CEM_CIVIL3DMCP_HUB_URL": "http://localhost:7447/civil3d/mcp"
+      }
+    },
+    "cem-civil3dmcp": {
+      "type": "stdio",
+      "command": "${CEM_CIVIL3DMCP_PYTHON:-server\\.venv\\Scripts\\python.exe}",
+      "args": [
+        "-P",
+        "-m",
+        "cem_civil3d_mcp",
+        "--transport",
+        "bridge"
       ]
     }
   }

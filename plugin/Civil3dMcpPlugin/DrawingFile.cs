@@ -25,6 +25,7 @@ public static class DrawingFile
       else
       {
         acDoc.SaveAs(SavePath.Validate(path));
+        ServiceLink.Label((string)acDoc.Name);
       }
 
       return Task.FromResult<object?>(new
@@ -33,32 +34,6 @@ public static class DrawingFile
         name = (string)acDoc.Name,
         fullName = (string)acDoc.FullName,
       });
-    });
-  }
-}
-
-/// <summary>Test/automation helpers that do not need an open drawing.</summary>
-public static class Automation
-{
-  /// <summary>Opens a new drawing from a template (default: the QNEW template) and activates it.</summary>
-  public static Task<object?> NewDrawingAsync(string? template)
-  {
-    return CivilExecution.RunOnMainThreadAsync<object?>(() =>
-    {
-      var dm = App.DocumentManager;
-      if (string.IsNullOrWhiteSpace(template))
-      {
-        dynamic prefs = App.Preferences;
-        string qnew = prefs.Files.QNewTemplateFile;
-        string dir = prefs.Files.TemplateDwgPath;
-        template = !string.IsNullOrWhiteSpace(qnew) && File.Exists(qnew) ? qnew
-          : Directory.Exists(dir)
-            ? Directory.EnumerateFiles(dir, "*.dwt").OrderByDescending(f => f.Contains("Civil", StringComparison.OrdinalIgnoreCase)).FirstOrDefault()
-            : null;
-      }
-      var doc = dm.Add(template ?? "");
-      dm.MdiActiveDocument = doc;
-      return Task.FromResult<object?>(new { drawing = doc.Name, template });
     });
   }
 }

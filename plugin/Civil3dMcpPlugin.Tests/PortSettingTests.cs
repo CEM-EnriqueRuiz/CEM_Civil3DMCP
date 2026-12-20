@@ -5,7 +5,7 @@ namespace Civil3dMcpPlugin.Tests;
 
 /// <summary>
 /// The plugin's port: 8766 by default, CIVIL3D_PORT overrides it (docs/decisions/0002-own-port-8766.md). On 8080, the
-/// Revit MCP's port, a Revit MCP call reached Civil 3D. The server and setup_claude.ps1 agree (tests/unit/port-contract).
+/// Revit MCP's port, a Revit MCP call reached Civil 3D. The server and setup_claude.ps1 agree (server/tests/guards).
 /// </summary>
 public class PortSettingTests
 {

@@ -39,6 +39,9 @@ public static class CivilExecution
     }
   }
 
+  /// <summary>Run <paramref name="action"/> on the AutoCAD main thread, with nobody waiting: the plugin's own notices.</summary>
+  public static void Post(Action action) => _mainThread?.Post(_ => action(), null);
+
   /// <summary>Run <paramref name="work"/> on the AutoCAD main thread and await its completion.</summary>
   private static Task RunOnMainThread(Func<Task> work)
   {
@@ -99,7 +102,7 @@ public static class CivilExecution
     // files as one undo step, so the user's U (or "UNDO 1") removes exactly one
     // civil3d_execute. (UNDO _BEGIN/_END inside ExecuteInCommandContextAsync did NOT
     // capture the changes in Civil 3D 2027 - verified by hand.)
-    var item = new PendingWrite(() =>
+    var item = Writes.Add(() =>
     {
       var doc = App.DocumentManager.MdiActiveDocument
         ?? throw new JsonRpcDispatchException("CIVIL3D.NO_DRAWING", "No active drawing is open in Civil 3D.");
@@ -110,7 +113,6 @@ public static class CivilExecution
       result = action(doc, civilDoc, doc.Database, transaction);
       transaction.Commit();
     });
-    lock (Pending) Pending.Enqueue(item);
 
     var deadline = Task.Delay(StartTimeout); // covers the hop to the main thread too
     var post = RunOnMainThread(() =>
@@ -144,41 +146,13 @@ public static class CivilExecution
   }
 
   private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
-  private static readonly Queue<PendingWrite> Pending = new();
+  private static readonly WriteQueue Writes = new();
 
-  private sealed class PendingWrite(Action work)
-  {
-    private int _state; // 0 queued, 1 running, 2 abandoned
-    public readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public readonly TaskCompletionSource Done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public bool Abandon() => Interlocked.CompareExchange(ref _state, 2, 0) == 0;
-    public void Run()
-    {
-      if (Interlocked.CompareExchange(ref _state, 1, 0) != 0) return; // timed out earlier
-      Started.TrySetResult();
-      try { work(); Done.TrySetResult(); }
-      catch (Exception ex) { Done.TrySetException(ex); }
-    }
-  }
-
-  /// <summary>Body of the MCPEXEC command: runs every queued write (normally one).</summary>
-  public static void RunPendingWrites()
-  {
-    while (true)
-    {
-      PendingWrite? next;
-      lock (Pending) { if (!Pending.TryDequeue(out next)) return; }
-      next.Run();
-    }
-  }
+  /// <summary>Body of the MCPEXEC command.</summary>
+  public static void RunNextWrite() => Writes.RunNext();
 
   /// <summary>Execute a read-only operation (no commit).</summary>
   public static Task<T> ReadAsync<T>(
     Func<Document, CivilDocument, Database, Transaction, T> action)
     => ExecuteAsync(action, false);
-
-  /// <summary>Execute a write operation (commits the transaction).</summary>
-  public static Task<T> WriteAsync<T>(
-    Func<Document, CivilDocument, Database, Transaction, T> action)
-    => ExecuteAsync(action, true);
 }

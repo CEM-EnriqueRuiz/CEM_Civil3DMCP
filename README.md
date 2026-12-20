@@ -1,24 +1,43 @@
-# Civil 3D MCP Server — Code Execution Architecture
+# Civil 3D MCP server
 
-An MCP server that lets AI assistants **write and execute C# inside Autodesk Civil 3D** (full AutoCAD + Civil 3D + Map 3D .NET API), look at the result, and save the drawing.
+An MCP server that lets AI assistants read and change the drawing open in **Autodesk Civil 3D**: ten read-only tools, and C# run inside
+Civil 3D (the full AutoCAD, Civil 3D and Map 3D .NET API) for an Admin.
 
 ```
-┌─────────────────┐   stdio   ┌───────────────────┐   TCP/JSON-RPC :8766   ┌──────────────────────────┐
-│  Claude / Cline │ ◄───────► │ MCP server (Node) │ ◄────────────────────► │ Civil3dMcpPlugin.dll     │
-└─────────────────┘           │ tools + skills    │                        │ (inside acad.exe)        │
-                              └───────────────────┘                        │ Roslyn C# engine, capture│
-                                                                           └──────────────────────────┘
+MCP client ── stdio ── bridge ── HTTPS, VPN ── Civil3DMCP service ── WebSocket ─┐
+                                               NES, 127.0.0.1:7447              ├── Civil3dMcpPlugin.dll, inside Civil 3D
+MCP client ── stdio ── cem_civil3d_mcp ──────── 127.0.0.1:8766, read-only ──────┘
 ```
 
-## Tools
+The server is `server/cem_civil3d_mcp`, in Python, on the core every Cemengal software service shares (`cem-mcp-service`,
+`CEM_PythonExtended/software_mcp`, CEMENGAL/CEM_Workspace#68). The plugin is in `plugin/`, in C#, with the link of `CEM_CSharpExtended`.
 
-| Tool | Purpose |
-|------|---------|
-| `civil3d_query` | Run C# **read-only** (transaction never committed) |
-| `civil3d_execute` | Run C# with **write** access (committed; one undo step per call; not saved to disk) |
-| `civil3d_skills` | List / search / read the tested C# templates in `skills/` |
-| `civil3d_screenshot` | Image of the drawing to verify results (`view` off-screen render, `drawing` window, `window` whole app; optional zoom extents). A copy goes to `%TEMP%\Cemengal\Civil3DMCP\Screenshots`, pruned |
-| `civil3d_save` | Save, or Save As to a path |
+## The three entries of `.mcp.json`
+
+| Entry | Goes to | Tools |
+|---|---|---|
+| `cem-civil3dmcp` | the service on NES, through the VPN, with the session of `C3DMCPSIGNIN` | your CEM role's |
+| `cem-civil3dmcp-local` | the same service on this computer (`http://localhost:7447/civil3d/mcp`), to test a development | your CEM role's |
+| `cem-civil3dmcp-default` | this computer's Civil 3D, without an account | a Lector's, read-only |
+
+Before 2.0.0, `cem-civil3dmcp-local` was the Node server on this computer; that is `cem-civil3dmcp-default` now.
+
+## Tools and roles
+
+| Tool | Role | Purpose |
+|------|------|---------|
+| `civil3d_health` | Lector | Whether Civil 3D answers, its versions and the active drawing |
+| `civil3d_drawing_info` | Lector | Name, path, coordinate system, units and object counts |
+| `civil3d_list_surfaces`, `_list_alignments`, `_list_corridors`, `_list_pipe_networks` | Lector | What each kind of object is and where |
+| `civil3d_query_entities` | Lector | Model-space entities by type, layer and window |
+| `civil3d_list_styles` | Lector | The style names, by collection |
+| `civil3d_skills` | Lector | List / search / read the tested C# templates in `skills/`; works with Civil 3D closed |
+| `civil3d_screenshot` | Lector; Editor with `zoomExtents` | Image of the drawing (`view` off-screen render, `drawing` window, `window` whole app). A copy goes to `%TEMP%\Cemengal\Civil3DMCP\Screenshots`, pruned |
+| `civil3d_save` | Editor | Save, or Save As to a path outside ACC |
+| `civil3d_query` | Admin | Run C# **read-only** (transaction never committed) |
+| `civil3d_execute` | Admin | Run C# with **write** access (committed; one undo step per call; not saved to disk) |
+
+With several Civil 3D windows of yours, the service's `civil3d_sessions` lists them and the bridge's `civil3d_use_session` chooses one.
 
 Script globals: `Document`, `CivilDoc`, `Database`, `Transaction`, `Editor`.
 Auto-imported: `System`, `System.Linq`, `System.Collections.Generic`, `System.Text`, `Autodesk.AutoCAD.{ApplicationServices,DatabaseServices,EditorInput,Geometry,Runtime}`,
@@ -29,7 +48,7 @@ Map 3D assemblies are referenced automatically but not imported, because their t
 ## Skills (48)
 
 Templates start with a `// ---- parameters ----` block; ✏️ = needs `civil3d_execute`, 👁 = read-only.
-`verified:` in each file records the Civil 3D build it last passed `tests/skills_test.cjs` on.
+`verified:` in each file records the Civil 3D build it last passed `python -m bench.templates` on.
 
 | Area | Skill | | What it does |
 |---|---|---|---|
@@ -86,20 +105,49 @@ Templates start with a `// ---- parameters ----` block; ✏️ = needs `civil3d_
 
 Double-click **`setup_claude.bat`** (re-runnable; another port: `setup_claude.ps1 -Port <port>`). It logs to
 `%TEMP%\Cemengal\Civil3DMCP\setup-yyyyMMdd.log` and:
-1. `npm install` + `npm run build` (Node 18+),
+1. creates `server/.venv` (Python 3.12 or later) and installs the server and the shared core in it (`CEM_PythonExtended` must be cloned beside `CEM_IA`),
 2. finds Civil 3D (registry / running acad.exe), copies the 5 reference DLLs to `C_References/`,
 3. installs the .NET 10 SDK with winget if missing (Civil 3D 2027 runs on .NET 10; 2025/2026 used .NET 8 — change `TargetFramework` for those),
-4. `dotnet publish` the plugin (with `CEM_CSharpExtended.dll`, the sibling repo `..\..\CEM_CSharpExtended` must be cloned) and installs it
+4. `dotnet publish` the plugin (with the shared C# libraries; the sibling repo `..\..\CEM_CSharpExtended` must be cloned) and installs it
    as an autoload bundle in `%APPDATA%\Autodesk\ApplicationPlugins\CEM_Civil3DMCP.bundle`,
-5. registers `cem-civil3dmcp-local` in the Claude desktop config (MS Store and classic paths), removing an old `civil3d` entry, with a `.bak-cem-civil3dmcp-local` backup. `CIVIL3D_PORT` is
+5. registers `cem-civil3dmcp-default` and `cem-civil3dmcp` in the Claude desktop config (MS Store and classic paths), removing the Node
+   server's entry (`civil3d`, or `cem-civil3dmcp-local` run by `node`), with a `.bak-cem-civil3dmcp` backup. A config it
+   cannot read is named and left as it is, and its text is never shown or logged: it holds other servers' tokens. `CIVIL3D_PORT` is
    persisted (user environment and the config entry) only for a port other than 8766.
 
 Then restart Civil 3D (choose **"Cargar siempre" / "Always load"** when it asks about the unsigned DLL) and fully quit + reopen Claude.
 
-**Update + full test in one go:** close Civil 3D and double-click **`tests\run_all.bat`** — it runs the setup, starts Civil 3D, opens a scratch drawing,
-runs every skill (`tests\skills_test.cjs`) and writes `report.md` plus screenshots to `%TEMP%\Cemengal\Civil3DMCP\TestResults`.
+To use this repo's own `.mcp.json` only, the server's environment is enough:
 
-**Unit tests:** `npm test` (server, port contract, file-write guards) and `dotnet test plugin\Civil3dMcpPlugin.Tests` (the plugin's pure logic).
+```powershell
+python -m venv server\.venv
+server\.venv\Scripts\python.exe -m pip install -e ..\..\CEM_PythonExtended\software_mcp -e "server[dev]"
+```
+
+`cem-mcp-service` is not on PyPI, so it is installed from its repo and never named in `dependencies`.
+
+## Sign in
+
+In Civil 3D, run **`C3DMCPSIGNIN`** and sign in with your CEM account, once per start of Civil 3D: the session is deleted when it closes.
+`C3DMCPSTOP` closes the local socket and the link, `C3DMCPSTART` opens the socket again, and `C3DMCPSTATUS` says how both are. Without
+signing in, Civil 3D is read-only from this computer. A second Civil 3D finds port 8766 taken, which is no error: it joins the service.
+
+## The service
+
+`server/run_service.sh` (Git Bash, on NES, beside CEM_API) starts it in the foreground on `127.0.0.1:7447`, and `--stop` stops it.
+CEM_APIProxy forwards `/civil3d/mcp` and `/civil3d/connect` to it, through the VPN only. It asks CEM_API who each caller is, runs one call
+at a time in each Civil 3D, and waits 360 s for it.
+
+## Tests
+
+```powershell
+server\.venv\Scripts\python.exe -m pytest server
+dotnet test plugin\Civil3dMcpPlugin.Tests
+```
+
+On a live Civil 3D with a new empty drawing, as a simulated person and never a real account, from `server\`:
+`.venv\Scripts\python.exe -m bench.templates` (every template, and the read tools against their templates) and `-m bench.live` (roles, the local
+socket, ACC, a write that times out). Their reports go to `%TEMP%\Cemengal\Civil3DMCP\Bench`.
 
 ## Configuration
 
@@ -107,11 +155,12 @@ runs every skill (`tests\skills_test.cjs`) and writes `report.md` plus screensho
 |---|---|---|---|
 | `CIVIL3D_PORT` | `8766` | plugin + server | TCP port (8080 is the Revit MCP's; `setup_claude.ps1 -Port <port>` persists another one) |
 | `CIVIL3D_SCRIPT_TIMEOUT` | `300` | plugin | seconds per script |
-| `CIVIL3D_COMMAND_TIMEOUT` | `300000` | server | ms to wait for the plugin |
-| `CIVIL3D_HOST` | `localhost` | server | plugin host |
-| `LOG_LEVEL` | `info` | server | debug / info / warn / error |
-
-Plugin commands in Civil 3D: `C3DMCPSTATUS`, `C3DMCPSTART`, `C3DMCPSTOP`.
+| `CIVIL3D_CONNECT_TIMEOUT` | `5000` | default mode | ms to reach the plugin |
+| `CIVIL3D_COMMAND_TIMEOUT` | `360000` | default mode | ms to wait for the plugin |
+| `CIVIL3D_HOST` | `localhost` | default mode | this computer only (`localhost` or `127.0.0.1`): each request carries the plugin's token |
+| `CEM_CIVIL3DMCP_HUB_URL` | the service on NES | bridge | another service's address |
+| `CEM_CIVIL3DMCP_SESSION` | | bridge | one of your Civil 3D windows, by its id |
+| `CEM_CIVIL3DMCP_PYTHON` | `server\.venv\Scripts\python.exe` | `.mcp.json` | the Python to run |
 
 ## Notes on Civil 3D 2027
 
@@ -127,8 +176,8 @@ Plugin commands in Civil 3D: `C3DMCPSTATUS`, `C3DMCPSTART`, `C3DMCPSTOP`.
 - U typed in a Spanish Civil 3D autocompletes to `UNIR`: use `_U`.
 
 **Startup**
-- The *Bienvenido / Welcome* panel and the *DWG association* dialog block the main thread right after launch: the plugin answers
-  `ping`, but anything needing the main thread waits until you click into Civil 3D once (or close the panel).
+- The *Bienvenido / Welcome* panel and the *DWG association* dialog block the main thread right after launch: anything
+  needing it waits until you click into Civil 3D once (or close the panel).
 - The plugin is unsigned: Civil 3D asks every time unless you choose **"Cargar siempre"** (your trust decision).
 
 **API details learned while testing the skills**
@@ -145,13 +194,18 @@ Plugin commands in Civil 3D: `C3DMCPSTATUS`, `C3DMCPSTART`, `C3DMCPSTOP`.
 
 Nothing under an ACC (Desktop Connector) folder and nothing next to its DLL or scripts. Screenshots, test results and logs go to
 `%TEMP%\Cemengal\Civil3DMCP\`, which deletes files older than 7 days, then the oldest above 50 MB, the first time each process
-writes there. The drawing is saved only by `civil3d_save`, in place or to the absolute `.dwg` path you give.
+writes there. The drawing is saved only by `civil3d_save`, in place or to the absolute `.dwg` path you give,
+which is refused when its real folder is in ACC. Known limit: a network share whose root is a folder inside ACC is not recognised,
+because Windows gives the share's name and not the folder behind it.
 
 ## Security
 
-The plugin listens on 127.0.0.1 only, and `ScriptSandbox` rejects obvious dangerous calls (process start, file/directory delete,
-network, registry, P/Invoke, dynamic assembly loading). It is a text-pattern filter, not a real sandbox: any local process can send C#
-to run inside Civil 3D while the plugin is loaded. Use `C3DMCPSTOP` when you don't need it.
+The service lets each person reach only their own Civil 3D, with their CEM role's tools. The local socket listens on 127.0.0.1 only, asks for
+a token that changes at each start (`%LOCALAPPDATA%\Cemengal\Civil3DMCP\token`, readable by your Windows user only), and runs a Lector's
+commands only, whoever calls it.
+
+An Admin's C# runs with that person's own permissions. `ScriptSandbox` rejects obvious dangerous calls (process start, file/directory
+delete, network, registry, P/Invoke, dynamic assembly loading), but it is a text-pattern filter, not a real sandbox.
 
 ## License
 

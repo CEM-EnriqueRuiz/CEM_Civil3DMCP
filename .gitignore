@@ -1,4 +1,11 @@
+# Python server (server/)
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
 build/
+dist/
+# Left by the Node server it replaced, on a computer that ran it: delete it
 node_modules/
 
 # C# Plugin

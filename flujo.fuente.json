@@ -2,7 +2,7 @@
   "formato": "cem-flujo/1",
   "agente": "CEM_Civil3DMCP",
   "titulo": "Trabajar en un dibujo de Civil 3D desde Claude",
-  "que_hace": "Deja que Claude lea y cambie el dibujo abierto en Civil 3D 2027: Claude escribe C#, el complemento lo ejecuta dentro de Civil 3D y devuelve el resultado, una imagen de la vista o el dibujo guardado donde lo pides.",
+  "que_hace": "Deja que Claude lea y cambie el dibujo abierto en Civil 3D 2027: usa una herramienta de lectura o escribe C#, el complemento lo ejecuta dentro de Civil 3D y devuelve el resultado, una imagen de la vista o el dibujo guardado donde lo pides. Lo que puede hacer depende de tu rol de CEM.",
   "actores": {
     "usuario": {
       "etiqueta": "Tú",
@@ -16,12 +16,12 @@
     "claude": {
       "etiqueta": "Claude",
       "tipo": "modelo",
-      "aclara": "La IA con la que hablas, conectada al servidor MCP cem-civil3dmcp."
+      "aclara": "La IA con la que hablas, conectada a cem-civil3dmcp (el servicio) o a cem-civil3dmcp-default (este ordenador, solo lectura)."
     },
     "servidor": {
       "etiqueta": "Servidor MCP",
       "tipo": "codigo",
-      "aclara": "El programa en Node que da a Claude sus cinco herramientas civil3d_*; no decide nada."
+      "aclara": "El programa en Python que da a Claude sus herramientas civil3d_*: en el servidor de la oficina, por la VPN, o en tu ordenador, solo lectura. Aplica reglas fijas; no decide nada."
     },
     "complemento": {
       "etiqueta": "Complemento de Civil 3D",
@@ -31,8 +31,16 @@
   },
   "reglas_generales": [
     {
+      "actor": "servidor",
+      "texto": "Tu rol de CEM decide: un Lector consulta con las herramientas de lectura, las plantillas y las capturas; un Editor además guarda y mueve la vista; solo un Admin ejecuta C#."
+    },
+    {
+      "actor": "servidor",
+      "texto": "Cada llamada va solo a un Civil 3D tuyo: con varios abiertos, Claude elige uno antes de nada."
+    },
+    {
       "actor": "complemento",
-      "texto": "Escucha solo en este ordenador (127.0.0.1) y atiende una petición por conexión."
+      "texto": "Se conecta al servicio hacia fuera, con tu sesión, y nunca abre un puerto a la red. En este ordenador escucha solo en 127.0.0.1, pide una clave que cambia en cada arranque y solo lee."
     },
     {
       "actor": "complemento",
@@ -70,7 +78,7 @@
             },
             {
               "actor": "instalacion",
-              "texto": "Compila el servidor MCP y el complemento, deja el complemento como bundle de carga automática en tu perfil y registra el servidor en Claude."
+              "texto": "Prepara el entorno de Python del servidor, compila el complemento, lo deja como bundle de carga automática en tu perfil y registra en Claude cem-civil3dmcp-default y cem-civil3dmcp."
             },
             {
               "actor": "instalacion",
@@ -91,11 +99,54 @@
             },
             {
               "actor": "complemento",
-              "texto": "Se carga, toma el hilo principal y empieza a escuchar en el puerto; si no puede, lo dice en la línea de comandos."
+              "texto": "Se carga, abre su puerto en este ordenador, solo para leer, y, si ya hay una sesión tuya guardada por otro Civil 3D abierto, se une al servicio. Si el puerto es de otro Civil 3D, lo dice y sigue."
             }
           ],
-          "detalle": "C3DMCPSTART, C3DMCPSTOP y C3DMCPSTATUS arrancan, paran y muestran el estado de la escucha.",
-          "sale": "El complemento escuchando."
+          "detalle": "C3DMCPSTOP cierra el puerto y el enlace, C3DMCPSTART vuelve a abrir el puerto y C3DMCPSTATUS dice cómo están los dos.",
+          "sale": "Civil 3D en solo lectura desde este ordenador."
+        },
+        {
+          "clave": "con-cuenta",
+          "tipo": "rombo",
+          "titulo": "¿Con tu cuenta de CEM?",
+          "decide": [
+            {
+              "actor": "usuario",
+              "texto": "Decides si entras con tu cuenta, para usar las herramientas de tu rol, o te quedas en solo lectura."
+            }
+          ],
+          "opciones": [
+            {
+              "respuesta": "sí",
+              "sigue": "entrar"
+            },
+            {
+              "respuesta": "no",
+              "sigue": "pedir"
+            }
+          ]
+        },
+        {
+          "clave": "entrar",
+          "tipo": "tarea",
+          "titulo": "Entrar con C3DMCPSIGNIN",
+          "que_es": "Una vez por cada arranque de Civil 3D.",
+          "pasa": [
+            {
+              "actor": "usuario",
+              "texto": "Escribes C3DMCPSIGNIN en Civil 3D y entras con tu cuenta de CEM."
+            },
+            {
+              "actor": "complemento",
+              "texto": "Guarda la sesión para tu usuario de Windows y une este Civil 3D al servicio, con el nombre del dibujo activo."
+            },
+            {
+              "actor": "servidor",
+              "texto": "Pregunta a CEM_API quién eres y qué rol tienes."
+            }
+          ],
+          "detalle": "Al cerrar Civil 3D, la sesión se borra. Si caduca, el complemento te pide C3DMCPSIGNIN otra vez en la línea de comandos.",
+          "sale": "Este Civil 3D unido al servicio."
         },
         {
           "clave": "pedir",
@@ -138,19 +189,23 @@
         {
           "clave": "escribir-codigo",
           "tipo": "tarea",
-          "titulo": "Escribir el C#",
-          "que_es": "El código que se va a ejecutar en el dibujo.",
+          "titulo": "Elegir la herramienta o escribir el C#",
+          "que_es": "Lo que se va a ejecutar en el dibujo.",
           "pasa": [
             {
               "actor": "claude",
-              "texto": "Adapta la plantilla o escribe el C#, con el documento, el dibujo de Civil 3D, la base de datos, la transacción y el editor a mano."
+              "texto": "Si una herramienta de lectura responde (datos del dibujo, superficies, alineaciones, corredores, redes, entidades, estilos), la llama."
+            },
+            {
+              "actor": "claude",
+              "texto": "Si no, y eres Admin, adapta la plantilla o escribe el C#, con el documento, el dibujo de Civil 3D, la base de datos, la transacción y el editor a mano."
             },
             {
               "actor": "claude",
               "texto": "Lo manda con civil3d_query si solo lee, y con civil3d_execute si crea, cambia o borra algo, aunque sea temporal."
             }
           ],
-          "sale": "El código."
+          "sale": "La llamada."
         }
       ]
     },
@@ -163,16 +218,20 @@
         {
           "clave": "conectar",
           "tipo": "tarea",
-          "titulo": "Mandar el código",
-          "que_es": "Una conexión por llamada.",
+          "titulo": "Mandar la llamada",
+          "que_es": "Una llamada detrás de otra.",
           "pasa": [
             {
               "actor": "servidor",
-              "texto": "Abre una conexión con el complemento y le manda el código, como solo lectura con civil3d_query o para escribir con civil3d_execute."
+              "texto": "Comprueba tu rol, y los argumentos; lo que tu rol no permite se rechaza sin llegar a Civil 3D."
+            },
+            {
+              "actor": "servidor",
+              "texto": "Manda la llamada a tu Civil 3D y espera la respuesta 360 segundos como mucho."
             }
           ],
-          "detalle": "Si el complemento no responde en 5 segundos, el servidor devuelve que Civil 3D no está abierto o no tiene el complemento cargado.",
-          "sale": "El código en el complemento."
+          "detalle": "Si una llamada agota ese tiempo, la siguiente no se manda hasta que Civil 3D termine la anterior. Sin ningún Civil 3D unido, responde que entres con C3DMCPSIGNIN; las plantillas se leen igual.",
+          "sale": "La llamada en el complemento."
         },
         {
           "clave": "escribe",
@@ -237,16 +296,16 @@
         {
           "clave": "ejecutar-codigo",
           "tipo": "tarea",
-          "titulo": "Ejecutar el código",
-          "que_es": "Filtro, compilación y ejecución en una transacción.",
+          "titulo": "Ejecutar",
+          "que_es": "Una lectura ya compilada, o un script, en una transacción.",
           "pasa": [
             {
               "actor": "complemento",
-              "texto": "Pasa el filtro de scripts, compila el código y lo ejecuta dentro de una transacción."
+              "texto": "Una herramienta de lectura corre su propio código. Un script pasa el filtro, se compila y corre dentro de una transacción."
             },
             {
               "actor": "complemento",
-              "texto": "Una consulta nunca confirma la transacción. Un cambio que termina la confirma y queda como un solo paso de deshacer; si falla, no queda nada."
+              "texto": "Una lectura nunca confirma la transacción. Un cambio que termina la confirma y queda como un solo paso de deshacer, también si había otro esperando; si falla, no queda nada."
             }
           ],
           "detalle": "Un script que pasa de 300 segundos se corta. Un cambio queda en memoria hasta que guardas.",
@@ -410,7 +469,7 @@
           "decide": [
             {
               "actor": "complemento",
-              "texto": "Sin ruta, el dibujo tiene que haberse guardado antes; con ruta, tiene que ser absoluta, acabar en .dwg y su carpeta existir."
+              "texto": "Sin ruta, el dibujo tiene que haberse guardado antes; con ruta, tiene que ser absoluta, acabar en .dwg, su carpeta existir y no estar en ACC, tampoco detrás de un enlace o de una unidad."
             }
           ],
           "opciones": [

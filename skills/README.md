@@ -6,7 +6,7 @@ Conventions
 - Values to adapt live in a `// ---- parameters ----` … `// ---- end parameters ----` block at the top.
 - Templates find objects **by name** and return `{ error = "..." }` instead of throwing when something is missing.
 - `verified:` in the frontmatter records the Civil 3D version the template was last run against
-  by `tests/skills_test.cjs` (`no` = written but not yet run).
+  by `python -m bench.templates` (`no` = written but not yet run).
 - Name clashes between AutoCAD and Civil 3D namespaces: always write
   `Autodesk.Civil.DatabaseServices.Surface` and `Autodesk.Civil.DatabaseServices.Section`
   (plain `Surface` / `Section` are ambiguous).

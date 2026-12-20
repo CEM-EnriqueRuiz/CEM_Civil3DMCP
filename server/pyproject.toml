@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cem-civil3d-mcp"
+version = "2.0.0"
+description = "Cemengal's Civil 3D MCP server: drives Civil 3D through the CEM_Civil3DMCP plugin"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=1.26,<2",
+    "jsonschema>=4.20",
+    "uvicorn>=0.30",
+    "websockets>=13",
+    "httpx>=0.27",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+# The test runner, for development only.
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+cem-civil3d-mcp = "cem_civil3d_mcp.cli:main"
+
+# Only the package ships. The shared service core, cem_mcp_service, is its own distribution (cem-mcp-service,
+# CEM_PythonExtended/software_mcp, CEMENGAL/CEM_Workspace#68). It is not on PyPI and is never named in `dependencies`, or
+# pip could fetch a stranger's package of that name: it is installed beside this one (README.md), and
+# cem_civil3d_mcp/__init__.py stops with one line when it is missing.
+[tool.hatch.build.targets.wheel]
+packages = ["cem_civil3d_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

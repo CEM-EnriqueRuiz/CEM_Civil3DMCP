@@ -1,31 +1,40 @@
-# Builds the Civil 3D MCP (Node server + .NET plugin), installs the plugin as an
-# autoload bundle and registers the server with the Claude desktop app.
+# Installs the Civil 3D MCP on this computer: the Python server's environment, the .NET plugin as an autoload bundle,
+# and the server's two entries in the Claude desktop app.
 # Run: double-click setup_claude.bat (re-runnable). Another port than the default 8766: setup_claude.ps1 -Port <port>.
 param([int]$Port = 8766)
 $ErrorActionPreference = "Stop"
 $repo = $PSScriptRoot
-$node = (Get-Command node -ErrorAction SilentlyContinue).Source
-# Cemengal: the log is %TEMP%\Cemengal\Civil3DMCP\setup-yyyyMMdd.log (tools/cem-temp.cjs prunes the folder), never
-# next to this script (docs/decisions/0003-no-acc-writes-temp-folder.md). Without Node there is no log: step 1 stops.
-$log = if ($node) { & $node (Join-Path $repo "tools\cem-temp.cjs") log setup }
-if ($log) { Start-Transcript -Path $log -Append | Out-Null }
+# Cemengal: the log is %TEMP%\Cemengal\Civil3DMCP\setup-yyyyMMdd.log (the plugin prunes that folder), never next to this
+# script (docs/decisions/0003-no-acc-writes-temp-folder.md).
+$logs = Join-Path ([IO.Path]::GetTempPath()) "Cemengal\Civil3DMCP"
+New-Item -ItemType Directory -Force $logs | Out-Null
+$log = Join-Path $logs "setup-$(Get-Date -Format yyyyMMdd).log"
+Start-Transcript -Path $log -Append | Out-Null
 try {
 Write-Host "== Civil 3D MCP setup in $repo"
-if ($log) { Write-Host "Log: $log" }
+Write-Host "Log: $log"
 
-# ---- 1. Node MCP server --------------------------------------------------
-$npm  = (Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
-if (-not $node -or -not $npm) { throw "Node.js not found on PATH. Install Node 18+ from nodejs.org and re-run." }
-Write-Host "node: $node ($(& $node --version))"
-Push-Location $repo
-& $npm install --no-audit --no-fund 2>&1 | Out-Host
-if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
-& $npm run build 2>&1 | Out-Host
-if ($LASTEXITCODE -ne 0) { throw "npm run build failed" }
-Pop-Location
-$indexJs = Join-Path $repo "build\index.js"
-if (-not (Test-Path $indexJs)) { throw "build\index.js missing after build" }
-Write-Host "MCP server built: $indexJs" -ForegroundColor Green
+# ---- 1. Python MCP server ------------------------------------------------
+$core = Join-Path $repo "..\..\CEM_PythonExtended\software_mcp"
+if (-not (Test-Path (Join-Path $core "pyproject.toml"))) { throw "CEM_PythonExtended is missing beside CEM_IA: clone or pull it ($core)." }
+$server = Join-Path $repo "server"
+$python = Join-Path $server ".venv\Scripts\python.exe"
+$ErrorActionPreference = "Continue"   # python and pip write warnings to stderr
+# -P, here and in every start below: Python never runs the code of the folder it is started in (CWE-427).
+if (-not (Test-Path $python)) {
+  $base = (Get-Command python -ErrorAction SilentlyContinue).Source
+  if (-not $base) { throw "Python not found on PATH. Install Python 3.12 or later from python.org and re-run." }
+  & $base -P -c "import sys; sys.exit(sys.version_info < (3, 12))"
+  if ($LASTEXITCODE -ne 0) { throw "Python 3.12 or later is needed; $base is older." }
+  & $base -P -m venv (Join-Path $server ".venv")
+  if ($LASTEXITCODE -ne 0) { throw "The Python environment could not be created" }
+}
+& $python -P -m pip install --disable-pip-version-check --quiet -e $core -e $server 2>&1 | ForEach-Object { "$_" } | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+& $python -P -c "import cem_civil3d_mcp.service"
+if ($LASTEXITCODE -ne 0) { throw "The MCP server does not start" }
+$ErrorActionPreference = "Stop"
+Write-Host "MCP server installed: $python" -ForegroundColor Green
 
 # ---- 2. Locate Civil 3D and copy reference DLLs -----------------------------
 $acadDirs = @()
@@ -108,8 +117,8 @@ if (Test-Path $contents) {
 }
 New-Item -ItemType Directory -Force $contents | Out-Null
 Copy-Item (Join-Path $out "*") $contents -Recurse -Force -ErrorAction Continue
-# Cemengal: the plugin needs CEM_CSharpExtended.dll beside it (CemTempFolder, docs/decisions/0003).
-foreach ($dll in "Civil3dMcpPlugin.dll", "CEM_CSharpExtended.dll") {
+# Cemengal: the plugin needs the shared C# libraries beside it (CemTempFolder, docs/decisions/0003; the service link).
+foreach ($dll in "Civil3dMcpPlugin.dll", "CEM_CSharpExtended.dll", "CEM_CSharpExtended.Connection.Service.dll") {
   if (-not (Test-Path (Join-Path $contents $dll))) { throw "The bundle lacks $dll - is Civil 3D holding the old files? Close it and re-run." }
 }
 @"
@@ -129,6 +138,13 @@ foreach ($dll in "Civil3dMcpPlugin.dll", "CEM_CSharpExtended.dll") {
 Write-Host "Autoload bundle installed: $bundle" -ForegroundColor Green
 
 # ---- 6. Register with Claude ------------------------------------------------------
+# The file holds other servers' tokens, and PowerShell's error for a JSON it cannot read repeats the text: the transcript keeps
+# it even when this script catches it. So it is read in a runspace of its own, which no transcript sees, and gives nothing.
+function Read-ClaudeConfig([string]$Path) {
+  $reader = [powershell]::Create()
+  try { $reader.AddScript('param($p) try { Get-Content -LiteralPath $p -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop } catch { }').AddArgument($Path).Invoke() }
+  finally { $reader.Dispose() }
+}
 $configs = @("$env:APPDATA\Claude\claude_desktop_config.json")
 Get-ChildItem "$env:LOCALAPPDATA\Packages" -Directory -Filter "Claude*" -ErrorAction SilentlyContinue | ForEach-Object {
   $configs += Join-Path $_.FullName "LocalCache\Roaming\Claude\claude_desktop_config.json"
@@ -136,21 +152,37 @@ Get-ChildItem "$env:LOCALAPPDATA\Packages" -Directory -Filter "Claude*" -ErrorAc
 $existing = @($configs | Where-Object { Test-Path $_ })
 if ($existing.Count -eq 0) { throw "No claude_desktop_config.json found" }
 foreach ($cfg in $existing) {
-  Copy-Item $cfg "$cfg.bak-cem-civil3dmcp-local" -Force
-  $json = Get-Content $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
+  $json = Read-ClaudeConfig $cfg
+  if ($json -isnot [Management.Automation.PSCustomObject]) {
+    throw "$cfg could not be read as valid JSON, so it was left as it is. Fix it, or close the program that has it open, and re-run."
+  }
+  Copy-Item $cfg "$cfg.bak-cem-civil3dmcp" -Force
   if (-not $json.mcpServers) { $json | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) }
-  $entry = [pscustomobject]@{ command = $node; args = @($indexJs) }
-  if ($Port -ne $DefaultPort) { $entry | Add-Member -NotePropertyName env -NotePropertyValue ([pscustomobject]@{ CIVIL3D_PORT = "$Port" }) }
-  $json.mcpServers.PSObject.Properties.Remove("civil3d")   # the entry's name before root decision 0050 point 8
-  $json.mcpServers | Add-Member -NotePropertyName "cem-civil3dmcp-local" -NotePropertyValue $entry -Force
-  [IO.File]::WriteAllText($cfg, ($json | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding($false)))
-  Write-Host "Registered cem-civil3dmcp-local in $cfg"
+  # The Node server this one replaced, under its two names; an entry a person wrote for something else stays.
+  foreach ($old in "civil3d", "cem-civil3dmcp-local") {
+    if ("$($json.mcpServers.$old.command)" -match '(^|[\\/])node(\.exe)?$') { $json.mcpServers.PSObject.Properties.Remove($old) }
+  }
+  # This computer, read-only, without an account; and the service, by the person's CEM role.
+  $default = [pscustomobject]@{ command = $python; args = @("-P", "-m", "cem_civil3d_mcp") }
+  if ($Port -ne $DefaultPort) { $default | Add-Member -NotePropertyName env -NotePropertyValue ([pscustomobject]@{ CIVIL3D_PORT = "$Port" }) }
+  $service = [pscustomobject]@{ command = $python; args = @("-P", "-m", "cem_civil3d_mcp", "--transport", "bridge") }
+  $json.mcpServers | Add-Member -NotePropertyName "cem-civil3dmcp-default" -NotePropertyValue $default -Force
+  $json.mcpServers | Add-Member -NotePropertyName "cem-civil3dmcp" -NotePropertyValue $service -Force
+  # Beside it, and then in its place in one step: if anything fails, the person's file is as it was and no copy stays.
+  $new = "$cfg.new-cem-civil3dmcp"
+  try {
+    [IO.File]::WriteAllText($new, ($json | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding($false)))
+    [IO.File]::Replace($new, $cfg, [NullString]::Value)
+  }
+  finally { [IO.File]::Delete($new) }
+  Write-Host "Registered cem-civil3dmcp-default and cem-civil3dmcp in $cfg"
   Write-Host ("Servers now in config: " + (($json.mcpServers.PSObject.Properties | ForEach-Object Name) -join ", "))
 }
 
 Write-Host ""
 Write-Host "Done. Restart Civil 3D (or NETLOAD $contents\Civil3dMcpPlugin.dll) and restart Claude." -ForegroundColor Green
+Write-Host "To use it with your CEM role, run C3DMCPSIGNIN in Civil 3D and sign in (cem-civil3dmcp)."
 }
 catch { Write-Host "SETUP FAILED: $_" -ForegroundColor Red; $setupFailed = $true }
-finally { if ($log) { Stop-Transcript | Out-Null } }
+finally { Stop-Transcript | Out-Null }
 if ($setupFailed) { exit 1 }
