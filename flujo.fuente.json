@@ -99,7 +99,7 @@
             },
             {
               "actor": "complemento",
-              "texto": "Se carga, abre su puerto en este ordenador, solo para leer, y, si ya hay una sesión tuya guardada por otro Civil 3D abierto, se une al servicio. Si el puerto es de otro Civil 3D, lo dice y sigue."
+              "texto": "Se carga, pone su botón en la pestaña Cemengal, abre su puerto en este ordenador, solo para leer, y, si ya hay una sesión tuya guardada por otro Civil 3D abierto, se une al servicio. Si el puerto es de otro Civil 3D, lo dice y sigue."
             }
           ],
           "detalle": "C3DMCPSTOP cierra el puerto y el enlace, C3DMCPSTART vuelve a abrir el puerto y C3DMCPSTATUS dice cómo están los dos.",
@@ -129,23 +129,23 @@
         {
           "clave": "entrar",
           "tipo": "tarea",
-          "titulo": "Entrar con C3DMCPSIGNIN",
+          "titulo": "Entrar con el botón CEM_Civil3DMCP",
           "que_es": "Una vez por cada arranque de Civil 3D.",
           "pasa": [
             {
               "actor": "usuario",
-              "texto": "Escribes C3DMCPSIGNIN en Civil 3D y entras con tu cuenta de CEM."
+              "texto": "Pulsas CEM_Civil3DMCP en Civil 3D (pestaña Cemengal, panel CEM_AI), eliges iniciar sesión y entras con tu cuenta de CEM."
             },
             {
               "actor": "complemento",
-              "texto": "Guarda la sesión para tu usuario de Windows y une este Civil 3D al servicio, con el nombre del dibujo activo."
+              "texto": "Guarda la sesión para tu usuario de Windows y une este Civil 3D al servicio, con el nombre del dibujo activo. Te dice el resultado en un cuadro de diálogo."
             },
             {
               "actor": "servidor",
               "texto": "Pregunta a CEM_API quién eres y qué rol tienes."
             }
           ],
-          "detalle": "Al cerrar Civil 3D, la sesión se borra. Si caduca, el complemento te pide C3DMCPSIGNIN otra vez en la línea de comandos.",
+          "detalle": "Al cerrar Civil 3D, la sesión se borra. Si caduca, el complemento te lo dice en la línea de comandos y vuelves a pulsar el botón. Con la sesión abierta, el botón cierra el enlace y el puerto. El comando C3DMCPSIGNIN también sirve para entrar.",
           "sale": "Este Civil 3D unido al servicio."
         },
         {
@@ -230,7 +230,7 @@
               "texto": "Manda la llamada a tu Civil 3D y espera la respuesta 360 segundos como mucho."
             }
           ],
-          "detalle": "Si una llamada agota ese tiempo, la siguiente no se manda hasta que Civil 3D termine la anterior. Sin ningún Civil 3D unido, responde que entres con C3DMCPSIGNIN; las plantillas se leen igual.",
+          "detalle": "Si una llamada agota ese tiempo, la siguiente no se manda hasta que Civil 3D termine la anterior. Sin ningún Civil 3D unido, responde que pulses CEM_Civil3DMCP y entres; las plantillas se leen igual.",
           "sale": "La llamada en el complemento."
         },
         {
@@ -262,6 +262,10 @@
             {
               "actor": "complemento",
               "texto": "Pone el cambio en cola y lanza el comando MCPEXEC; Civil 3D solo lo arranca cuando está libre, sin otro comando ni un cuadro de diálogo abierto."
+            },
+            {
+              "actor": "complemento",
+              "texto": "Si la conexión con el servicio se cierra mientras espera, lo retira de la cola y el dibujo no cambia."
             }
           ],
           "opciones": [

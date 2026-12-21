@@ -6,36 +6,38 @@ namespace Civil3DMcpPlugin;
 public static class CommandDispatcher
 {
   /// <param name="local">From the local socket, which refuses more (<see cref="ReadOnlyCommands"/>).</param>
-  public static Task<object?> DispatchAsync(string method, JsonObject? parameters, bool local)
+  /// <param name="closed">Cancelled when the link that brought the command closes: one that has not started is not run.</param>
+  public static Task<object?> DispatchAsync(string method, JsonObject? parameters, bool local, CancellationToken closed)
   {
     if (local) ReadOnlyCommands.Require(method, parameters);
     return method switch
     {
-      "executeCode" => ExecuteCodeAsync(parameters),
+      "executeCode" => ExecuteCodeAsync(parameters, closed),
       "captureView" => ViewCapture.CaptureAsync(
         Params.Text(parameters, "mode") ?? "view",
         Params.Whole(parameters, "width", 1600, 200, 4000),
         Params.Whole(parameters, "height", 1000, 200, 4000),
         Params.Flag(parameters, "zoomExtents"),
-        Params.Whole(parameters, "maxSize", 1600, 200, 4000)),
-      "saveDrawing" => DrawingFile.SaveAsync(Params.Text(parameters, "path")),
-      "getCivil3DHealth" => ReadAsync(DrawingReads.Health),
-      "getDrawingInfo" => ReadAsync(DrawingReads.Info),
-      "listSurfaces" => ReadAsync(DrawingReads.Surfaces),
-      "listAlignments" => ReadAsync(DrawingReads.Alignments),
-      "listCorridors" => ReadAsync(DrawingReads.Corridors),
-      "listPipeNetworks" => ReadAsync(DrawingReads.PipeNetworks),
-      "queryEntities" => ReadAsync(DrawingReads.Entities(parameters)),
-      "listStyles" => ReadAsync(DrawingReads.Styles(parameters)),
+        Params.Whole(parameters, "maxSize", 1600, 200, 4000),
+        closed),
+      "saveDrawing" => DrawingFile.SaveAsync(Params.Text(parameters, "path"), closed),
+      "getCivil3DHealth" => ReadAsync(DrawingReads.Health, closed),
+      "getDrawingInfo" => ReadAsync(DrawingReads.Info, closed),
+      "listSurfaces" => ReadAsync(DrawingReads.Surfaces, closed),
+      "listAlignments" => ReadAsync(DrawingReads.Alignments, closed),
+      "listCorridors" => ReadAsync(DrawingReads.Corridors, closed),
+      "listPipeNetworks" => ReadAsync(DrawingReads.PipeNetworks, closed),
+      "queryEntities" => ReadAsync(DrawingReads.Entities(parameters), closed),
+      "listStyles" => ReadAsync(DrawingReads.Styles(parameters), closed),
       _ => throw new JsonRpcDispatchException("CIVIL3D.INVALID_INPUT", $"Unknown method '{method}'."),
     };
   }
 
-  private static Task<object?> ReadAsync(Func<ScriptContext, object> read)
-    => CivilExecution.ReadAsync<object?>((doc, civilDoc, db, tr) => read(new ScriptContext(doc, civilDoc, db, tr)));
+  private static Task<object?> ReadAsync(Func<ScriptContext, object> read, CancellationToken closed)
+    => CivilExecution.ReadAsync<object?>((doc, civilDoc, db, tr) => read(new ScriptContext(doc, civilDoc, db, tr)), closed);
 
   /// <summary>Execute C# code via Roslyn in the Civil 3D context.</summary>
-  private static Task<object?> ExecuteCodeAsync(JsonObject? parameters)
+  private static Task<object?> ExecuteCodeAsync(JsonObject? parameters, CancellationToken closed)
   {
     var code = Params.RequiredText(parameters, "code");
     return CivilExecution.ExecuteAsync((doc, civilDoc, db, tr) =>
@@ -47,6 +49,6 @@ public static class CommandDispatcher
       task.Wait();
 
       return task.Result;
-    }, write: !Params.Flag(parameters, "readOnly"));
+    }, write: !Params.Flag(parameters, "readOnly"), closed);
   }
 }

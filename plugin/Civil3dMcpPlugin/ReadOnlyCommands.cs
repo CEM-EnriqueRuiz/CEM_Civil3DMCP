@@ -23,7 +23,7 @@ public static class ReadOnlyCommands
   ];
 
   public const string Refusal =
-    "The local socket is read-only. Run C3DMCPSIGNIN in Civil 3D and use the Civil3DMCP service for anything else.";
+    $"The local socket is read-only. In Civil 3D, press {RibbonPlace.Where} and sign in, and use the Civil3DMCP service for anything else.";
 
   /// <summary>The argument the gate cannot see: a screenshot that moves the user's view first.</summary>
   public static void Require(string method, JsonObject? parameters)

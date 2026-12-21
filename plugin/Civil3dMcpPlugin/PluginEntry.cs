@@ -10,7 +10,8 @@ namespace Civil3DMcpPlugin;
 /// <summary>
 /// Entry point for the Civil 3D MCP plugin, loaded when Civil 3D starts from the per-user autoload bundle
 /// CEM_Civil3DMCP.bundle (docs/decisions/0004). It opens the local socket, and the service link only with a session the
-/// person already saved: nothing privileged starts by itself, and only C3DMCPSIGNIN asks anybody to sign in.
+/// person already saved: nothing privileged starts by itself, and only the ribbon's button (<see cref="RibbonHost"/>) and
+/// C3DMCPSIGNIN ask anybody to sign in.
 /// </summary>
 public sealed class PluginEntry : IExtensionApplication
 {
@@ -29,13 +30,14 @@ public sealed class PluginEntry : IExtensionApplication
       _ = Task.Run(async () =>
       {
         try { await ServiceLink.JoinAsync(); }
-        catch (System.Exception ex) { Notices.Post($"Civil3D MCP: the service link failed to start ({ex.Message})."); }
+        catch (System.Exception ex) { Notices.Post($"Civil3D MCP: no se pudo iniciar la conexión con el servicio ({ex.Message})."); }
       });
     }
     catch (System.Exception ex)
     {
-      Notices.Say($"Civil3D MCP plugin failed to initialize: {ex.Message}");
+      Notices.Say($"Civil3D MCP: no se pudo iniciar el complemento ({ex.Message}).");
     }
+    RibbonHost.Guarded(RibbonHost.Start); // on its own: without its button the plugin still works
   }
 
   public void Terminate() => StopAll();
@@ -46,7 +48,7 @@ public sealed class PluginEntry : IExtensionApplication
 
   /// <summary>Sign in with a CEM account and join the Civil3DMCP service.</summary>
   [CommandMethod("C3DMCPSIGNIN", CommandFlags.Session)]
-  public void SignInCommand() => Notices.Say($"Civil3D MCP: {ServiceLink.SignIn(App.MainWindow.Handle)}");
+  public void SignInCommand() => ButtonHost.Press.SignIn();
 
   /// <summary>Open the local socket again.</summary>
   [CommandMethod("C3DMCPSTART")]
@@ -61,13 +63,14 @@ public sealed class PluginEntry : IExtensionApplication
   public void StopCommand()
   {
     StopAll();
-    Notices.Say("Civil3D MCP: the local socket and the service link are closed.");
+    Notices.Say($"Civil3D MCP: {ButtonPress.Closed}");
   }
 
   [CommandMethod("C3DMCPSTATUS")]
   public void StatusCommand() => Notices.Say(PluginRuntime.Status);
 
-  private static void StopAll()
+  /// <summary>The service link, which signs out, and the local socket.</summary>
+  internal static void StopAll()
   {
     ServiceLink.Stop();
     PluginRuntime.StopSocket();

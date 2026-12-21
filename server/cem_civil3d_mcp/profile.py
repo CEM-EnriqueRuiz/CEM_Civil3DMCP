@@ -17,7 +17,7 @@ CIVIL3D = SoftwareProfile(
     use_session_tool="civil3d_use_session",
     sessions_tool_description=(
         "The Civil 3D windows you have connected to the Civil3DMCP service (read-only), one per Civil 3D where you signed "
-        "in with C3DMCPSIGNIN: id, machine, process id, active drawing, and which one this connection is bound to. With "
+        "in with the CEM_Civil3DMCP button: id, machine, process id, active drawing, and which one this connection is bound to. With "
         "several, bind one with civil3d_use_session before any other call."
     ),
     use_session_tool_description=(
@@ -34,8 +34,8 @@ CIVIL3D = SoftwareProfile(
     apps="Civil 3D windows",
     an_app="a Civil 3D",
     log_noun="civil3d",
-    button="C3DMCPSIGNIN",
-    sign_in="in Civil 3D, run the C3DMCPSIGNIN command and sign in",
+    button="CEM_Civil3DMCP",
+    sign_in="in Civil 3D, press CEM_Civil3DMCP (Cemengal tab, panel CEM_AI) and sign in",
     service_label="Civil3DMCP",
     mcp_label="Civil 3D MCP",
     max_sessions=8,

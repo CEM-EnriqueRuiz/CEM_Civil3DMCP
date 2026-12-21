@@ -13,12 +13,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Civil3dMcpPlugin\ButtonPress.cs" Link="Plugin\ButtonPress.cs" />
     <Compile Include="..\Civil3dMcpPlugin\JsonRpc.cs" Link="Plugin\JsonRpc.cs" />
     <Compile Include="..\Civil3dMcpPlugin\JsonRpcDispatchException.cs" Link="Plugin\JsonRpcDispatchException.cs" />
     <Compile Include="..\Civil3dMcpPlugin\LocalSocket.cs" Link="Plugin\LocalSocket.cs" />
     <Compile Include="..\Civil3dMcpPlugin\Params.cs" Link="Plugin\Params.cs" />
     <Compile Include="..\Civil3dMcpPlugin\PortSetting.cs" Link="Plugin\PortSetting.cs" />
     <Compile Include="..\Civil3dMcpPlugin\ReadOnlyCommands.cs" Link="Plugin\ReadOnlyCommands.cs" />
+    <Compile Include="..\Civil3dMcpPlugin\RibbonPlace.cs" Link="Plugin\RibbonPlace.cs" />
     <Compile Include="..\Civil3dMcpPlugin\SavePath.cs" Link="Plugin\SavePath.cs" />
     <Compile Include="..\Civil3dMcpPlugin\ScriptSandbox.cs" Link="Plugin\ScriptSandbox.cs" />
     <Compile Include="..\Civil3dMcpPlugin\SessionSave.cs" Link="Plugin\SessionSave.cs" />

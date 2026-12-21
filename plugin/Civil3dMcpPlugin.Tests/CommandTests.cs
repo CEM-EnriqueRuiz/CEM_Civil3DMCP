@@ -96,7 +96,7 @@ public class CommandTests
     ReadOnlyCommands.Require("captureView", P("""{"mode":"view","zoomExtents":false}"""));
     ReadOnlyCommands.Require("captureView", null);
     var refused = Assert.Throws<JsonRpcDispatchException>(() => ReadOnlyCommands.Require("captureView", P("""{"zoomExtents":true}""")));
-    Assert.Contains("C3DMCPSIGNIN", refused.Message);
+    Assert.Contains("press CEM_Civil3DMCP (Cemengal tab, panel CEM_AI)", refused.Message);
     Assert.ThrowsAny<Exception>(() => ReadOnlyCommands.Require("captureView", P("""{"zoomExtents":1}""")));
   }
 

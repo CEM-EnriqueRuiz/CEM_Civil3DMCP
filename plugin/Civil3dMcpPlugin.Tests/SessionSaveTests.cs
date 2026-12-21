@@ -20,11 +20,11 @@ public class SessionSaveTests
   [Theory]
   [MemberData(nameof(Failures), DisableDiscoveryEnumeration = true)]
   public void Whatever_fails_is_said_with_its_reason(Exception failure)
-    => Assert.Equal($"Not connected: the session could not be saved ({failure.Message}).", SessionSave.Failure(() => throw failure));
+    => Assert.Equal($"No conectado: no se pudo guardar la sesión ({failure.Message}).", SessionSave.Failure(() => throw failure));
 
   [Fact]
   public void A_session_another_program_holds_says_which_file_and_what_to_do()
-    => Assert.Equal(@"Not connected: the saved session of another service could not be deleted (C:\x\session-token). Close the program that has it open and try again.",
+    => Assert.Equal(@"No conectado: no se pudo borrar la sesión guardada de otro servicio (C:\x\session-token). Cierre el programa que la tiene abierta e inténtelo de nuevo.",
       SessionSave.Failure(() => throw new CemSavedSessionInUseException(@"C:\x\session-token")));
 
   [Fact]

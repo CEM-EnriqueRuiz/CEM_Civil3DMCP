@@ -43,14 +43,20 @@ public static class CivilExecution
   public static void Post(Action action) => _mainThread?.Post(_ => action(), null);
 
   /// <summary>Run <paramref name="work"/> on the AutoCAD main thread and await its completion.</summary>
-  private static Task RunOnMainThread(Func<Task> work)
+  /// <param name="closed">Cancelled when the link that brought the call closes: work that has not started is not run.</param>
+  private static Task RunOnMainThread(Func<Task> work, CancellationToken closed)
   {
     var ctx = _mainThread ?? throw new InvalidOperationException(
       "Civil3D MCP plugin was not initialised on the AutoCAD main thread.");
     var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     ctx.Post(async _ =>
     {
-      try { await work(); tcs.SetResult(); }
+      try
+      {
+        if (closed.IsCancellationRequested) throw JsonRpcDispatchException.LinkClosed();
+        await work();
+        tcs.SetResult();
+      }
       catch (Exception ex) { tcs.SetException(ex); }
     }, null);
     _ = NudgeWhilePending(tcs.Task);
@@ -61,10 +67,10 @@ public static class CivilExecution
   /// Run work on the AutoCAD main thread in the application context (no command,
   /// no transaction) — for COM calls, saving, window capture.
   /// </summary>
-  public static async Task<T> RunOnMainThreadAsync<T>(Func<Task<T>> work)
+  public static async Task<T> RunOnMainThreadAsync<T>(Func<Task<T>> work, CancellationToken closed)
   {
     T result = default!;
-    await RunOnMainThread(async () => { result = await work(); });
+    await RunOnMainThread(async () => { result = await work(); }, closed);
     return result;
   }
 
@@ -74,7 +80,8 @@ public static class CivilExecution
   /// </summary>
   public static async Task<T> ExecuteAsync<T>(
     Func<Document, CivilDocument, Database, Transaction, T> action,
-    bool write)
+    bool write,
+    CancellationToken closed)
   {
     T? result = default;
 
@@ -94,7 +101,7 @@ public static class CivilExecution
         result = action(doc, civilDoc, doc.Database, transaction);
         transaction.Abort();
         return Task.CompletedTask;
-      });
+      }, closed);
       return result!;
     }
 
@@ -114,34 +121,17 @@ public static class CivilExecution
       transaction.Commit();
     });
 
-    var deadline = Task.Delay(StartTimeout); // covers the hop to the main thread too
-    var post = RunOnMainThread(() =>
+    var sent = RunOnMainThread(() =>
     {
-      var doc = App.DocumentManager.MdiActiveDocument;
-      if (doc == null)
-      {
-        item.Abandon();
-        throw new JsonRpcDispatchException("CIVIL3D.NO_DRAWING", "No active drawing is open in Civil 3D.");
-      }
+      var doc = App.DocumentManager.MdiActiveDocument
+        ?? throw new JsonRpcDispatchException("CIVIL3D.NO_DRAWING", "No active drawing is open in Civil 3D.");
       doc.SendStringToExecute("_MCPEXEC ", true, false, false);
       return Task.CompletedTask;
-    });
+    }, closed);
 
     // The command only starts when Civil 3D is idle (no running command, no modal dialog).
-    _ = NudgeWhilePending(Task.WhenAny(item.Started.Task, deadline));
-    while (true)
-    {
-      var first = await Task.WhenAny(item.Started.Task, deadline, post);
-      if (first == post && !post.IsFaulted) { post = Task.Delay(Timeout.Infinite, CancellationToken.None); continue; }
-      if (first == post) { item.Abandon(); await post; } // rethrows NO_DRAWING
-      break;
-    }
-    var started = item.Started.Task.IsCompleted ? item.Started.Task : deadline;
-    if (started != item.Started.Task && item.Abandon())
-      throw new JsonRpcDispatchException("CIVIL3D.BUSY",
-        $"Civil 3D did not start the MCP command within {StartTimeout.TotalSeconds:0}s - a command or dialog is probably active (or the Welcome panel has focus). Press Esc in Civil 3D and retry.");
-
-    await item.Done.Task; // rethrows script exceptions
+    _ = NudgeWhilePending(Task.WhenAny(item.Started.Task, item.Done.Task));
+    await item.WaitAsync(sent, StartTimeout, closed); // rethrows script exceptions
     return result!;
   }
 
@@ -153,6 +143,6 @@ public static class CivilExecution
 
   /// <summary>Execute a read-only operation (no commit).</summary>
   public static Task<T> ReadAsync<T>(
-    Func<Document, CivilDocument, Database, Transaction, T> action)
-    => ExecuteAsync(action, false);
+    Func<Document, CivilDocument, Database, Transaction, T> action, CancellationToken closed)
+    => ExecuteAsync(action, false, closed);
 }

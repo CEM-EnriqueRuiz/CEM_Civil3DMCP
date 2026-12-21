@@ -14,6 +14,8 @@ machine that is Civil 3D 2027, e.g. `D:\Archivos de programa\Autodesk\Autocad 20
 | `accoremgd.dll` | AutoCAD Core Managed |
 | `AcDbMgd.dll` | AutoCAD Database Managed |
 | `acmgd.dll` | AutoCAD Managed |
+| `AcWindows.dll` | AutoCAD Windows: when a workspace is loaded |
+| `AdWindows.dll` | Autodesk's ribbon and dialogs |
 | `AecBaseMgd.dll` | AEC Base Managed |
 | `AeccDbMgd.dll` | Civil 3D Database Managed |
 

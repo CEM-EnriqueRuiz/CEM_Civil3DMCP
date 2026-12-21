@@ -6,7 +6,7 @@ namespace Civil3DMcpPlugin;
 /// <summary>Saves the active drawing (Save, or Save As when a path is given).</summary>
 public static class DrawingFile
 {
-  public static Task<object?> SaveAsync(string? path)
+  public static Task<object?> SaveAsync(string? path, CancellationToken closed)
   {
     return CivilExecution.RunOnMainThreadAsync<object?>(() =>
     {
@@ -34,6 +34,6 @@ public static class DrawingFile
         name = (string)acDoc.Name,
         fullName = (string)acDoc.FullName,
       });
-    });
+    }, closed);
   }
 }

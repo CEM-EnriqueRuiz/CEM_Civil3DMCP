@@ -2,6 +2,7 @@ using System.Collections;
 using System.Text.Json.Nodes;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.Civil.DatabaseServices;
+using Microsoft.Win32;
 using App = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace Civil3DMcpPlugin;
@@ -22,10 +23,15 @@ public static class DrawingReads
     roslyn = true,
     pluginVersion = PluginRuntime.Version,
     acadVersion = App.Version.ToString(),
-    product = App.GetSystemVariable("PRODUCT")?.ToString(),
+    product = Product(),
     mapApiLoaded = RoslynExecutor.MapApiLoaded,
     scriptTimeoutSeconds = RoslynExecutor.Timeout.TotalSeconds,
   };
+
+  /// <summary>The name it was installed with, "Autodesk Civil 3D 2027": AutoCAD's PRODUCT variable says "AutoCAD" here too.</summary>
+  private static string Product()
+    => Registry.GetValue($@"HKEY_LOCAL_MACHINE\{HostApplicationServices.Current.MachineRegistryProductRootKey}", "ProductNameGlob", null) as string
+      ?? "Civil 3D"; // a read has a Civil 3D document, so it is one
 
   public static object Info(ScriptContext c)
   {

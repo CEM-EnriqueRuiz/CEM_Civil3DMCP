@@ -19,8 +19,8 @@ from .tools.base import Civil3dTool
 class ReadOnlyMcpServer(ToolServer):
     ROLE = "lector"
     REFUSAL = (
-        "{call} is not read-only, and this computer's Civil 3D MCP is read-only (the default mode). In Civil 3D, run "
-        "C3DMCPSIGNIN and sign in with your CEM account, then use cem-civil3dmcp: your role's tools are there."
+        "{call} is not read-only, and this computer's Civil 3D MCP is read-only (the default mode). In Civil 3D, press "
+        "CEM_Civil3DMCP (Cemengal tab, panel CEM_AI) and sign in with your CEM account, then use cem-civil3dmcp: your role's tools are there."
     )
 
     def __init__(self, connection: Connection | None = None, **settings: Any):

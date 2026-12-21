@@ -24,7 +24,14 @@
     <ProjectReference Include="..\..\..\..\CEM_CSharpExtended\CEM_CSharpExtended.Connection.Service\CEM_CSharpExtended.Connection.Service.csproj" />
   </ItemGroup>
 
-  <!-- Civil 3D / AutoCAD references -->
+  <!-- The ribbon button's icons, inside the DLL: the MCP's, the same in every program, with a light edge for the dark theme -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Icons\CEM_Civil3DMCP16.png" LogicalName="CEM_Civil3DMCP16.png" />
+    <EmbeddedResource Include="Resources\Icons\CEM_Civil3DMCP32.png" LogicalName="CEM_Civil3DMCP32.png" />
+  </ItemGroup>
+
+  <!-- Civil 3D / AutoCAD references, to compile only: Civil 3D has its own. AdWindows is the ribbon, and AcWindows says when
+       a workspace is loaded (RibbonHost.cs). -->
   <ItemGroup>
     <Reference Include="accoremgd">
       <HintPath>$(Civil3DReferencesPath)\accoremgd.dll</HintPath>
@@ -36,6 +43,14 @@
     </Reference>
     <Reference Include="Acmgd">
       <HintPath>$(Civil3DReferencesPath)\acmgd.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AcWindows">
+      <HintPath>$(Civil3DReferencesPath)\AcWindows.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AdWindows">
+      <HintPath>$(Civil3DReferencesPath)\AdWindows.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="AecBaseMgd">

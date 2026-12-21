@@ -23,7 +23,7 @@ public static class ViewCapture
   [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
   private const uint PW_RENDERFULLCONTENT = 0x2;
 
-  public static Task<object?> CaptureAsync(string mode, int width, int height, bool zoomExtents, int maxSize)
+  public static Task<object?> CaptureAsync(string mode, int width, int height, bool zoomExtents, int maxSize, CancellationToken closed)
   {
     return CivilExecution.RunOnMainThreadAsync<object?>(async () =>
     {
@@ -75,7 +75,7 @@ public static class ViewCapture
           base64 = Convert.ToBase64String(bytes),
         };
       }
-    });
+    }, closed);
   }
 
   private static Bitmap CaptureHwnd(IntPtr hwnd)

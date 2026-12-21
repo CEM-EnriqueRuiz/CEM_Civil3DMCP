@@ -57,13 +57,14 @@ async def test_without_a_token_nothing_is_sent(tmp_path):
     assert plugin.requests == []
 
 
-async def test_with_civil_3d_closed_it_says_what_the_node_server_said(tmp_path):
+async def test_with_civil_3d_closed_it_says_to_open_it_and_where_its_button_is(tmp_path):
     async with FakePlugin(tmp_path) as plugin:
         connection = plugin.connection()
     with pytest.raises(SoftwareError) as refused:
         await connection.call("listSurfaces")
     assert str(refused.value) == (f"Failed to connect to Civil 3D plugin at localhost:{plugin.port}. "
-                                  "Make sure Civil 3D is running and the MCP plugin is loaded (NETLOAD).")
+                                  "Open Civil 3D: its MCP loads with it. If it is already open, press CEM_Civil3DMCP (Cemengal tab, panel "
+                                  "CEM_AI): the button opens the local port and asks you to sign in.")
 
 
 @pytest.mark.parametrize("host", ["192.168.0.109", "example.com", "localhost.example.com", "::1"])

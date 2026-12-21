@@ -16,7 +16,7 @@ The server is `server/cem_civil3d_mcp`, in Python, on the core every Cemengal so
 
 | Entry | Goes to | Tools |
 |---|---|---|
-| `cem-civil3dmcp` | the service on NES, through the VPN, with the session of `C3DMCPSIGNIN` | your CEM role's |
+| `cem-civil3dmcp` | the service on NES, through the VPN, with the session you signed in with in Civil 3D | your CEM role's |
 | `cem-civil3dmcp-local` | the same service on this computer (`http://localhost:7447/civil3d/mcp`), to test a development | your CEM role's |
 | `cem-civil3dmcp-default` | this computer's Civil 3D, without an account | a Lector's, read-only |
 
@@ -106,8 +106,8 @@ Templates start with a `// ---- parameters ----` block; ✏️ = needs `civil3d_
 Double-click **`setup_claude.bat`** (re-runnable; another port: `setup_claude.ps1 -Port <port>`). It logs to
 `%TEMP%\Cemengal\Civil3DMCP\setup-yyyyMMdd.log` and:
 1. creates `server/.venv` (Python 3.12 or later) and installs the server and the shared core in it (`CEM_PythonExtended` must be cloned beside `CEM_IA`),
-2. finds Civil 3D (registry / running acad.exe), copies the 5 reference DLLs to `C_References/`,
-3. installs the .NET 10 SDK with winget if missing (Civil 3D 2027 runs on .NET 10; 2025/2026 used .NET 8 — change `TargetFramework` for those),
+2. finds Civil 3D (registry / running acad.exe), copies the 7 reference DLLs to `C_References/`,
+3. installs the .NET 10 SDK with winget if missing (Civil 3D 2027 runs on .NET 10; 2025/2026 use .NET 8 and cannot load this DLL, so the bundle asks for R26.0 or later; for those, change `TargetFramework` and the bundle's `SeriesMin` together),
 4. `dotnet publish` the plugin (with the shared C# libraries; the sibling repo `..\..\CEM_CSharpExtended` must be cloned) and installs it
    as an autoload bundle in `%APPDATA%\Autodesk\ApplicationPlugins\CEM_Civil3DMCP.bundle`,
 5. registers `cem-civil3dmcp-default` and `cem-civil3dmcp` in the Claude desktop config (MS Store and classic paths), removing the Node
@@ -128,9 +128,13 @@ server\.venv\Scripts\python.exe -m pip install -e ..\..\CEM_PythonExtended\softw
 
 ## Sign in
 
-In Civil 3D, run **`C3DMCPSIGNIN`** and sign in with your CEM account, once per start of Civil 3D: the session is deleted when it closes.
-`C3DMCPSTOP` closes the local socket and the link, `C3DMCPSTART` opens the socket again, and `C3DMCPSTATUS` says how both are. Without
-signing in, Civil 3D is read-only from this computer. A second Civil 3D finds port 8766 taken, which is no error: it joins the service.
+In Civil 3D, press **`CEM_Civil3DMCP`** (Cemengal tab, panel CEM_AI) and sign in with your CEM account, once per start of Civil 3D: the
+session is deleted when it closes. Pressed again, it closes the link and the local socket. With the socket open and no service, as Civil 3D
+starts, it asks whether to sign in or to close. It needs no drawing open.
+
+From the command line, `C3DMCPSIGNIN` signs in too, `C3DMCPSTOP` closes the local socket and the link, `C3DMCPSTART` opens the socket
+again, and `C3DMCPSTATUS` says how both are. Without signing in, Civil 3D is read-only from this computer. A second Civil 3D finds port
+8766 taken, which is no error: it joins the service.
 
 ## The service
 
@@ -171,6 +175,8 @@ socket, ACC, a write that times out). Their reports go to `%TEMP%\Cemengal\Civil
 - `civil3d_execute` runs inside the registered **`MCPEXEC`** command (queued with `SendStringToExecute`), so each call is exactly one
   undo step — **U** echoes `MCPEXEC` and reverts it. `UNDO _BEGIN/_END` inside `ExecuteInCommandContextAsync` did *not* capture the
   changes. If Civil 3D is busy (a command or dialog active) the call fails after 30 s with `CIVIL3D.BUSY` instead of hanging.
+- When the link to the service closes, a call still waiting ends with `CIVIL3D.CLOSED` and never runs, so nothing changes the drawing
+  once the person has closed it. One that is already running ends.
 - `civil3d_query` runs **without a document lock** (a lock taken in the application context is filed as an empty undo step, which made U
   undo nothing). So queries must not create anything, not even temporary objects, nor call `Database.UpdateExt`.
 - U typed in a Spanish Civil 3D autocompletes to `UNIR`: use `_U`.

@@ -86,7 +86,7 @@ async def test_an_error_without_words_reads_the_same_by_the_service_and_by_this_
 
 async def test_with_no_civil_3d_only_the_templates_answer(service):
     refused = await service.call("lector", "civil3d_list_surfaces")
-    assert said(refused) == "No Civil 3D is connected for lector@example.com: in Civil 3D, run the C3DMCPSIGNIN command and sign in"
+    assert said(refused) == "No Civil 3D is connected for lector@example.com: in Civil 3D, press CEM_Civil3DMCP (Cemengal tab, panel CEM_AI) and sign in"
     assert not (await service.call("lector", "civil3d_skills", {"action": "list"})).isError
 
 

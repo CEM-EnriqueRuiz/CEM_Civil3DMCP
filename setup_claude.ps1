@@ -60,7 +60,7 @@ $civilDir = $acadDirs | Select-Object -Unique | Where-Object { (Test-Path (Join-
 if (-not $civilDir) { throw "Could not find a Civil 3D install (AeccDbMgd.dll) via the registry." }
 Write-Host "Civil 3D found in: $civilDir"
 $refs = Join-Path $repo "C_References"
-foreach ($dll in "accoremgd.dll","AcDbMgd.dll","acmgd.dll","AecBaseMgd.dll","AeccDbMgd.dll") {
+foreach ($dll in "accoremgd.dll","AcDbMgd.dll","acmgd.dll","AcWindows.dll","AdWindows.dll","AecBaseMgd.dll","AeccDbMgd.dll") {
   $src = @($civilDir, (Join-Path $civilDir "C3D"), (Join-Path $civilDir "ACA")) | ForEach-Object { Join-Path $_ $dll } | Where-Object { Test-Path $_ } | Select-Object -First 1
   if (-not $src) { $src = Get-ChildItem $civilDir -Recurse -Filter $dll -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
   Write-Host "  $dll <- $src"
@@ -128,7 +128,7 @@ foreach ($dll in "Civil3dMcpPlugin.dll", "CEM_CSharpExtended.dll", "CEM_CSharpEx
   ProductCode="{7C1E3A52-3B7E-4D0E-9C55-2D4E5C3D0A11}" UpgradeCode="{0B9A6F0C-8E4A-4F43-9E2B-6A1D5C3D0A12}">
   <CompanyDetails Name="Cemengal" />
   <Components>
-    <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R25.0" />
+    <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R26.0" />
     <ComponentEntry AppName="CEM_Civil3DMCP" ModuleName="./Contents/Civil3dMcpPlugin.dll"
       LoadOnAutoCADStartup="True" AppDescription="Civil 3D MCP listener">
     </ComponentEntry>
@@ -181,7 +181,7 @@ foreach ($cfg in $existing) {
 
 Write-Host ""
 Write-Host "Done. Restart Civil 3D (or NETLOAD $contents\Civil3dMcpPlugin.dll) and restart Claude." -ForegroundColor Green
-Write-Host "To use it with your CEM role, run C3DMCPSIGNIN in Civil 3D and sign in (cem-civil3dmcp)."
+Write-Host "To use it with your CEM role, in Civil 3D press CEM_Civil3DMCP (Cemengal tab, panel CEM_AI) and sign in (cem-civil3dmcp)."
 }
 catch { Write-Host "SETUP FAILED: $_" -ForegroundColor Red; $setupFailed = $true }
 finally { Stop-Transcript | Out-Null }

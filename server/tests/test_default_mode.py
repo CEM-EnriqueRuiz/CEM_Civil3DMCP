@@ -29,7 +29,7 @@ async def test_the_rest_is_refused_before_it_reaches_civil_3d(name, arguments, c
         async with create_connected_server_and_client_session(ReadOnlyMcpServer(plugin.connection())._mcp_server) as client:
             answer = await client.call_tool(name, arguments)
     assert answer.isError and plugin.requests == []
-    assert said(answer).startswith(f"{call} is not read-only") and "C3DMCPSIGNIN" in said(answer)
+    assert said(answer).startswith(f"{call} is not read-only") and "press CEM_Civil3DMCP (Cemengal tab, panel CEM_AI)" in said(answer)
 
 
 async def test_a_read_and_its_error_reach_the_client(tmp_path):

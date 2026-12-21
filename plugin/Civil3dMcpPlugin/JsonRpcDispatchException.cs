@@ -11,4 +11,8 @@ public sealed class JsonRpcDispatchException : Exception
   }
 
   public string Code { get; }
+
+  /// <summary>For a call that had not started when the link that brought it closed.</summary>
+  public static JsonRpcDispatchException LinkClosed() => new("CIVIL3D.CLOSED",
+    "The link to the Civil3DMCP service was closed before Civil 3D ran this call: it was not run, and the drawing did not change.");
 }

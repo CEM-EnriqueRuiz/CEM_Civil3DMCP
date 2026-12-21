@@ -93,7 +93,8 @@ class LocalConnection:
                                 f"Verify the plugin is running on {self.host}:{self.port}.") from None
         except OSError:
             raise SoftwareError(f"Failed to connect to Civil 3D plugin at {self.host}:{self.port}. "
-                                "Make sure Civil 3D is running and the MCP plugin is loaded (NETLOAD).") from None
+                                "Open Civil 3D: its MCP loads with it. If it is already open, "
+                                "press CEM_Civil3DMCP (Cemengal tab, panel CEM_AI): the button opens the local port and asks you to sign in.") from None
 
     def _result(self, answer: bytes, command: str) -> Any:
         try:
